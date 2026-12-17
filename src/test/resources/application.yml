@@ -1,0 +1,5 @@
+fuel:
+  admin:
+    jwt-secret: secreto-de-tests-con-mas-de-32-caracteres!!
+    admin-emails: admin@fuel.test
+    timezone: Europe/Madrid

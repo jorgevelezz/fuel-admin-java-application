@@ -1,0 +1,49 @@
+spring:
+  application:
+    name: fuel-admin
+  jackson:
+    default-property-inclusion: non_null
+  # La misma base de Neon que fuel-api y fuel-llm, pero con un usuario de SOLO LECTURA (schemas fuel_api y fuel_llm).
+  # Además la conexión se abre en modo lectura: aunque el usuario tuviera permisos, aquí nunca se escribe.
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/fuel}
+    username: ${DB_USER:fuel_admin_ro}
+    password: ${DB_PASSWORD:fuel}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:3}
+      read-only: true
+
+server:
+  port: ${PORT:8100}
+  shutdown: graceful
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+
+logging:
+  level:
+    com.fuel.admin: INFO
+
+fuel:
+  admin:
+    # Secreto HMAC de los JWT del panel (mínimo 32 caracteres). En prod SIEMPRE por variable de entorno.
+    jwt-secret: ${FUEL_ADMIN_JWT_SECRET:cambia-este-secreto-de-desarrollo-de-32+caracteres}
+    token-hours: 8
+    # Solo estos correos pueden entrar (además de tener rol admin en fuel_api.app_user)
+    admin-emails: ${FUEL_ADMIN_EMAILS:}
+    cors-allowed-origins: ${FUEL_ADMIN_CORS_ORIGINS:http://localhost:4300}
+    timezone: Europe/Madrid
+    # Estado de servicios: /api/health de cada backend (vacío = «sin configurar»)
+    api-health-url: ${FUEL_API_HEALTH_URL:}
+    llm-health-url: ${FUEL_LLM_HEALTH_URL:}

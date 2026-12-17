@@ -1,0 +1,34 @@
+# Render Blueprint de fuel-admin (backend del panel de admin). En Render: New → Blueprint → este repo.
+# Pre-producción: despliega la rama sta. Las variables con sync: false se piden al crear el Blueprint.
+services:
+  - type: web
+    name: fuel-admin
+    branch: sta
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      # Neon: usuario de SOLO LECTURA (fuel_admin_ro) con SELECT en los schemas fuel_api y fuel_llm
+      - key: DB_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_POOL_SIZE
+        value: "3"
+      - key: FUEL_ADMIN_JWT_SECRET
+        generateValue: true
+      # Correos con acceso al panel, separados por comas (además de tener rol admin en fuel_api)
+      - key: FUEL_ADMIN_EMAILS
+        sync: false
+      # URL de la web del panel (Static Site)
+      - key: FUEL_ADMIN_CORS_ORIGINS
+        sync: false
+      - key: FUEL_API_HEALTH_URL
+        sync: false
+      - key: FUEL_LLM_HEALTH_URL
+        sync: false
