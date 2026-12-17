@@ -20,12 +20,20 @@ correo está en `FUEL_ADMIN_EMAILS` **y** la cuenta tiene rol `admin` y está ac
 | POST | `/api/v1/auth/login` | token del panel |
 | GET | `/api/v1/now?range=today\|7d\|30d` | pestaña **Ahora**: KPIs, llamadas por hora/día, últimas llamadas, actividad y estado de servicios |
 | GET | `/api/v1/errors?range=today\|7d\|30d` | pestaña **Errores**: errores de IA por código y día, recientes con request_id, latencia por acción y bandeja (comentarios nuevos, códigos de barras sin resolver) |
+| GET | `/api/v1/costs?range=today\|7d\|30d` | pestaña **Costes**: gasto del mes y previsión, coste por día/acción/modelo/usuario, caché de prompts y topes |
+| GET | `/api/v1/prompts?range=today\|7d\|30d` | pestaña **Prompts**: rendimiento por versión de prompt, escalado Haiku→Sonnet, configuración de acciones y versiones (nunca el texto) |
+| GET | `/api/v1/users?range=today\|7d\|30d` | pestaña **Usuarios**: cuentas, activos, altas, embudo, uso de funciones, IA del total y tabla de usuarios (correo enmascarado; nunca chats, fotos ni notas) |
+| GET | `/api/v1/foods` | pestaña **Alimentos**: catálogo, traducción, fuentes, cargas, uso, más usados, códigos de barras y cobertura (los alimentos propios de usuarios solo se cuentan) |
+| GET | `/api/v1/settings` | pestaña **Ajustes**: acciones, topes, prompts, modelos y acceso (lectura) |
+| PUT | `/api/v1/settings/limits` · `/actions/{key}` · `/users/{id}/block` | cambiar topes por defecto, tope diario o pausa de una acción, y pausar la IA a un usuario. **Pasan por el admin de fuel-llm** (`FUEL_LLM_URL` + `FUEL_LLM_ADMIN_KEY`); el panel no escribe nunca en la base, y deja en el log quién, cuándo y valor anterior/nuevo |
 
 Los «días» son los de `Europe/Madrid`, no los de UTC.
 
 ## Variables de entorno
 
-Ver `.env.example`. En local, copia a `.env.<entorno>` (no se sube a git).
+Los topes de gasto y de uso ya no son variables de entorno: se leen de `fuel_llm.llm_limits` (tabla de fuel-llm, V10) y se cambian desde Ajustes.
+
+Ver `.env.example` (y `.env.pro.example` para producción; guía completa en [DESPLIEGUE.md](DESPLIEGUE.md)). En local, copia a `.env.<entorno>` (no se sube a git).
 
 ## Tests
 

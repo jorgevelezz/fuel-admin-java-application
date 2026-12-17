@@ -32,3 +32,7 @@ services:
         sync: false
       - key: FUEL_LLM_HEALTH_URL
         sync: false
+      - key: FUEL_LLM_URL
+        sync: false
+      - key: FUEL_LLM_ADMIN_KEY
+        sync: false

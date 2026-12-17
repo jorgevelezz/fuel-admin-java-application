@@ -13,7 +13,9 @@ public record AdminProperties(
         List<String> corsAllowedOrigins,
         String timezone,
         String apiHealthUrl,
-        String llmHealthUrl) {
+        String llmHealthUrl,
+        String llmUrl,
+        String llmAdminKey) {
 
     public AdminProperties {
         adminEmails = adminEmails == null ? List.of() : adminEmails;

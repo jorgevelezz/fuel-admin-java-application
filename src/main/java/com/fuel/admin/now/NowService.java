@@ -16,6 +16,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import com.fuel.admin.config.AdminProperties;
+import com.fuel.admin.costs.ActionCapService;
 import com.fuel.admin.health.ServicePinger;
 import com.fuel.admin.now.NowDtos.Activity;
 import com.fuel.admin.now.NowDtos.CallsSeries;
@@ -36,8 +37,11 @@ public class NowService {
     private final ServicePinger pinger;
     private final Clock clock;
     private final ZoneId zone;
+    private final ActionCapService actionCaps;
 
-    public NowService(JdbcTemplate jdbc, ServicePinger pinger, Clock clock, AdminProperties props) {
+    public NowService(JdbcTemplate jdbc, ServicePinger pinger, Clock clock, AdminProperties props,
+            ActionCapService actionCaps) {
+        this.actionCaps = actionCaps;
         this.jdbc = jdbc;
         this.pinger = pinger;
         this.clock = clock;
@@ -54,7 +58,8 @@ public class NowService {
                 calls(range, now),
                 recentCalls(),
                 activity(range, today),
-                new Services(pinger.pingAll(), errorsLastHour(now.toInstant())));
+                new Services(pinger.pingAll(), errorsLastHour(now.toInstant())),
+                actionCaps.actionCaps());
     }
 
     // ---------- KPIs ----------

@@ -47,7 +47,7 @@ public class SecurityConfig {
     CorsConfigurationSource corsConfigurationSource(AdminProperties props) {
         CorsConfiguration cfg = new CorsConfiguration();
         cfg.setAllowedOrigins(props.corsAllowedOrigins());
-        cfg.setAllowedMethods(java.util.List.of("GET", "POST", "OPTIONS"));
+        cfg.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "OPTIONS"));
         cfg.setAllowedHeaders(java.util.List.of("Authorization", "Content-Type"));
         cfg.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource src = new UrlBasedCorsConfigurationSource();

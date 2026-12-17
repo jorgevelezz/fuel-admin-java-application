@@ -101,6 +101,15 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+            <plugin>
+                <!-- El Postgres embebido en Windows a veces corta una conexión al arrancar («Connection reset»):
+                     un test que falla solo por eso se repite hasta 2 veces; un fallo de verdad sigue fallando. -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <rerunFailingTestsCount>2</rerunFailingTestsCount>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 </project>

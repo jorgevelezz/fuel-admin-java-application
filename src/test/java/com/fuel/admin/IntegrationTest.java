@@ -16,7 +16,7 @@ import io.zonky.test.db.AutoConfigureEmbeddedDatabase.DatabaseProvider;
 /** Tests contra un Postgres 16 real embebido (sin Docker), con el esquema de fuel_api y fuel_llm recreado cada vez. */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@SpringBootTest
+@SpringBootTest(properties = "fuel.admin.token-hours=87600") // el reloj de los tests está fijo; el decodificador usa el real: token largo para que no caduque
 @AutoConfigureMockMvc
 @AutoConfigureEmbeddedDatabase(provider = DatabaseProvider.ZONKY)
 @Sql("/schema-test.sql")

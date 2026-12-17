@@ -47,3 +47,6 @@ fuel:
     # Estado de servicios: /api/health de cada backend (vacío = «sin configurar»)
     api-health-url: ${FUEL_API_HEALTH_URL:}
     llm-health-url: ${FUEL_LLM_HEALTH_URL:}
+    # Para CAMBIAR ajustes (topes, acciones, bloqueos) el panel llama al admin de fuel-llm; no escribe en la base.
+    llm-url: ${FUEL_LLM_URL:}
+    llm-admin-key: ${FUEL_LLM_ADMIN_KEY:}

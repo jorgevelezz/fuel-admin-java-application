@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
+import com.fuel.admin.costs.CostsDtos.ActionCap;
 import com.fuel.admin.health.ServiceStatus;
 
 /** Respuesta de «Ahora». Solo recuentos y métricas: nunca chats, fotos ni notas. */
@@ -57,6 +58,7 @@ public final class NowDtos {
             CallsSeries calls,
             List<RecentCall> recentCalls,
             Activity activity,
-            Services services) {
+            Services services,
+            List<ActionCap> actionCaps) {
     }
 }
