@@ -3,7 +3,7 @@
 services:
   - type: web
     name: fuel-admin
-    branch: sta
+    branch: main
     runtime: docker
     plan: free
     region: frankfurt
