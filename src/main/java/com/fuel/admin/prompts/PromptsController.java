@@ -16,14 +16,16 @@ import com.fuel.admin.prompts.PromptsDtos.PromptsResponse;
 public class PromptsController {
 
     private final PromptsService prompts;
+    private final com.fuel.admin.config.ShortCache cache;
 
-    public PromptsController(PromptsService prompts) {
+    public PromptsController(PromptsService prompts, com.fuel.admin.config.ShortCache cache) {
+        this.cache = cache;
         this.prompts = prompts;
     }
 
     @GetMapping
     public PromptsResponse prompts(@RequestParam(defaultValue = "7d") String range) {
-        return prompts.prompts(Range.parse(range));
+        return cache.get("prompts:" + range, () -> prompts.prompts(Range.parse(range)));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

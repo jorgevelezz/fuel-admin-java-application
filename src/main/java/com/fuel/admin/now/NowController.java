@@ -15,14 +15,16 @@ import com.fuel.admin.now.NowDtos.NowResponse;
 public class NowController {
 
     private final NowService now;
+    private final com.fuel.admin.config.ShortCache cache;
 
-    public NowController(NowService now) {
+    public NowController(NowService now, com.fuel.admin.config.ShortCache cache) {
+        this.cache = cache;
         this.now = now;
     }
 
     @GetMapping
     public NowResponse now(@RequestParam(defaultValue = "today") String range) {
-        return now.now(Range.parse(range));
+        return cache.get("now:" + range, () -> now.now(Range.parse(range)));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

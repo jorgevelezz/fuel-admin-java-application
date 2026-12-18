@@ -16,14 +16,16 @@ import com.fuel.admin.now.Range;
 public class ErrorsController {
 
     private final ErrorsService errors;
+    private final com.fuel.admin.config.ShortCache cache;
 
-    public ErrorsController(ErrorsService errors) {
+    public ErrorsController(ErrorsService errors, com.fuel.admin.config.ShortCache cache) {
+        this.cache = cache;
         this.errors = errors;
     }
 
     @GetMapping
     public ErrorsResponse errors(@RequestParam(defaultValue = "7d") String range) {
-        return errors.errors(Range.parse(range));
+        return cache.get("errors:" + range, () -> errors.errors(Range.parse(range)));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

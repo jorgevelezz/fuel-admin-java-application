@@ -11,13 +11,15 @@ import com.fuel.admin.foods.FoodsDtos.FoodsResponse;
 public class FoodsController {
 
     private final FoodsService foods;
+    private final com.fuel.admin.config.ShortCache cache;
 
-    public FoodsController(FoodsService foods) {
+    public FoodsController(FoodsService foods, com.fuel.admin.config.ShortCache cache) {
+        this.cache = cache;
         this.foods = foods;
     }
 
     @GetMapping
     public FoodsResponse foods() {
-        return foods.foods();
+        return cache.get("foods", () -> foods.foods());
     }
 }

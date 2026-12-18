@@ -16,14 +16,16 @@ import com.fuel.admin.now.Range;
 public class CostsController {
 
     private final CostsService costs;
+    private final com.fuel.admin.config.ShortCache cache;
 
-    public CostsController(CostsService costs) {
+    public CostsController(CostsService costs, com.fuel.admin.config.ShortCache cache) {
+        this.cache = cache;
         this.costs = costs;
     }
 
     @GetMapping
     public CostsResponse costs(@RequestParam(defaultValue = "7d") String range) {
-        return costs.costs(Range.parse(range));
+        return cache.get("costs:" + range, () -> costs.costs(Range.parse(range)));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

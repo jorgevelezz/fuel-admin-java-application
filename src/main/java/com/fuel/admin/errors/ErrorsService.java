@@ -56,7 +56,7 @@ public class ErrorsService {
 
         Map<String, Long> byCode = new LinkedHashMap<>();
         jdbc.query("SELECT coalesce(error_code, ?) AS code, count(*) AS n FROM fuel_api.ai_request "
-                + "WHERE status = 'error' AND created_at >= ? AND created_at < ? GROUP BY 1 ORDER BY n DESC, code",
+                + "WHERE status = 'error' AND coalesce(error_code, '') <> 'ACTION_DISABLED' AND created_at >= ? AND created_at < ? GROUP BY 1 ORDER BY n DESC, code",
                 rs -> {
                     byCode.put(rs.getString("code"), rs.getLong("n"));
                 }, UNKNOWN, from, to);
@@ -78,12 +78,19 @@ public class ErrorsService {
                 byCode.entrySet().stream().map(e -> new CodeCount(e.getKey(), e.getValue())).toList(),
                 recent(),
                 latency(from, to),
-                new Inbox(newFeedback, feedback, barcodes, manyRounds(from, to)));
+                new Inbox(newFeedback, feedback, barcodes, manyRounds(from, to)),
+                maintenance(from, to));
+    }
+
+    /** Acción pausada o desactivada: no es un fallo, es un aviso (mantenimiento). Se cuenta aparte. */
+    private long maintenance(Timestamp from, Timestamp to) {
+        return n(jdbc.queryForObject("SELECT count(*) FROM fuel_api.ai_request WHERE status = 'error' AND error_code = 'ACTION_DISABLED' "
+                + "AND created_at >= ? AND created_at < ?", Long.class, from, to));
     }
 
     private LastError lastError() {
         List<LastError> l = jdbc.query(
-                "SELECT created_at, coalesce(error_code, ?) AS code FROM fuel_api.ai_request WHERE status = 'error' "
+                "SELECT created_at, coalesce(error_code, ?) AS code FROM fuel_api.ai_request WHERE status = 'error' AND coalesce(error_code, '') <> 'ACTION_DISABLED' "
                         + "ORDER BY created_at DESC LIMIT 1",
                 (rs, i) -> new LastError(rs.getTimestamp("created_at").toInstant(), rs.getString("code")), UNKNOWN);
         return l.isEmpty() ? null : l.get(0);
@@ -106,7 +113,7 @@ public class ErrorsService {
         Map<String, List<Long>> counts = new LinkedHashMap<>();
         byCode.keySet().forEach(c -> counts.put(c, new ArrayList<>(java.util.Collections.nCopies(days, 0L))));
         jdbc.query("SELECT coalesce(error_code, ?) AS code, (created_at AT TIME ZONE ?)::date AS d, count(*) AS n "
-                + "FROM fuel_api.ai_request WHERE status = 'error' AND created_at >= ? AND created_at < ? GROUP BY 1, 2",
+                + "FROM fuel_api.ai_request WHERE status = 'error' AND coalesce(error_code, '') <> 'ACTION_DISABLED' AND created_at >= ? AND created_at < ? GROUP BY 1, 2",
                 rs -> {
                     int i = (int) ChronoUnit.DAYS.between(first, rs.getDate("d").toLocalDate());
                     List<Long> row = counts.get(rs.getString("code"));
@@ -121,7 +128,7 @@ public class ErrorsService {
     private List<RecentError> recent() {
         return jdbc.query(
                 "SELECT created_at, coalesce(action, kind) AS action, coalesce(error_code, ?) AS code, request_id "
-                        + "FROM fuel_api.ai_request WHERE status = 'error' ORDER BY created_at DESC LIMIT 6",
+                        + "FROM fuel_api.ai_request WHERE status = 'error' AND coalesce(error_code, '') <> 'ACTION_DISABLED' ORDER BY created_at DESC LIMIT 6",
                 (rs, i) -> new RecentError(rs.getTimestamp("created_at").toInstant(), rs.getString("action"),
                         rs.getString("code"), rs.getString("request_id")),
                 UNKNOWN);

@@ -133,4 +133,16 @@ class ErrorsTest {
                 .andExpect(jsonPath("$.inbox.unresolvedBarcodes").value(1))
                 .andExpect(jsonPath("$.inbox.manyRoundsAnalyses").value(1));
     }
+
+    @Test
+    void accionPausadaEsAvisoDeMantenimientoYNoSumaComoError() throws Exception {
+        req("2026-12-16T10:00:00Z", "error", "ACTION_DISABLED", "chat", "m1");
+        req("2026-12-16T11:00:00Z", "error", "ACTION_DISABLED", "chat", "m2");
+        req("2026-12-16T12:00:00Z", "error", "AI_WAKING", "chat", "m3");
+        errors("7d").andExpect(status().isOk())
+                .andExpect(jsonPath("$.kpis.errors").value(1))
+                .andExpect(jsonPath("$.maintenance").value(2))
+                .andExpect(jsonPath("$.byCode.length()").value(1))
+                .andExpect(jsonPath("$.recent.length()").value(1));
+    }
 }

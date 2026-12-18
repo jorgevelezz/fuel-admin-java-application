@@ -49,6 +49,7 @@ public final class ErrorsDtos {
             List<CodeCount> byCode,
             List<RecentError> recent,
             List<ActionLatency> latencyByAction,
-            Inbox inbox) {
+            Inbox inbox,
+            long maintenance) {
     }
 }
