@@ -54,7 +54,7 @@ public class NowService {
         return new NowResponse(
                 now.toInstant(),
                 range.code(),
-                kpis(today),
+                kpis(range, today),
                 calls(range, now),
                 recentCalls(),
                 activity(range, today),
@@ -64,11 +64,13 @@ public class NowService {
 
     // ---------- KPIs ----------
 
-    private Kpis kpis(LocalDate today) {
-        Instant from = start(today);
+    /** KPIs del periodo elegido (hoy, 7 o 30 días) frente al periodo anterior de la misma longitud. */
+    private Kpis kpis(Range range, LocalDate today) {
+        LocalDate firstDay = today.minusDays(range.days() - 1L);
+        Instant from = start(firstDay);
         Instant to = start(today.plusDays(1));
         long callsToday = countCalls(from, to);
-        long callsYesterday = countCalls(start(today.minusDays(1)), from);
+        long callsYesterday = countCalls(start(firstDay.minusDays(range.days())), from);
 
         Map<String, Object> lat = jdbc.queryForMap(
                 "SELECT percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms) AS p95, avg(latency_ms) AS avg "
@@ -79,17 +81,17 @@ public class NowService {
                         + "AND latency_ms IS NOT NULL GROUP BY action_key ORDER BY avg(latency_ms) DESC LIMIT 1",
                 String.class, ts(from), ts(to));
 
-        BigDecimal costToday = cost(from, to);
+        BigDecimal costToday = cost(from, to); // del periodo elegido
         BigDecimal costMonth = cost(start(today.withDayOfMonth(1)), to);
 
         Long active = jdbc.queryForObject(
                 "SELECT count(*) FROM (" // usuarios distintos con alguna actividad hoy
                         + " SELECT user_id FROM fuel_llm.llm_call WHERE created_at >= ? AND created_at < ? AND user_id IS NOT NULL"
-                        + " UNION SELECT user_id FROM fuel_api.meal WHERE date = ? AND deleted_at IS NULL"
-                        + " UNION SELECT user_id FROM fuel_api.workout WHERE date = ? AND deleted_at IS NULL"
-                        + " UNION SELECT user_id FROM fuel_api.weight_entry WHERE date = ?"
+                        + " UNION SELECT user_id FROM fuel_api.meal WHERE date BETWEEN ? AND ? AND deleted_at IS NULL"
+                        + " UNION SELECT user_id FROM fuel_api.workout WHERE date BETWEEN ? AND ? AND deleted_at IS NULL"
+                        + " UNION SELECT user_id FROM fuel_api.weight_entry WHERE date BETWEEN ? AND ?"
                         + ") u",
-                Long.class, ts(from), ts(to), today, today, today);
+                Long.class, ts(from), ts(to), firstDay, today, firstDay, today, firstDay, today);
         Long accounts = jdbc.queryForObject(
                 "SELECT count(*) FROM fuel_api.app_user WHERE status <> 'deleted'", Long.class);
 

@@ -108,9 +108,11 @@ public class CostsService {
 
     /** Topes por defecto del llm-manager (fila única de fuel_llm.llm_limits, editable desde allí). */
     private DefaultLimits defaultLimits() {
-        return jdbc.queryForObject(
+        // Si la fila no existe (migración a medias) no se cae: se usan los valores de fábrica de la V10 (25 $ / 3 $ / 60).
+        List<DefaultLimits> rows = jdbc.query(
                 "SELECT global_monthly_usd, default_monthly_usd, default_daily_calls FROM fuel_llm.llm_limits WHERE id = 1",
                 (rs, i) -> new DefaultLimits(rs.getBigDecimal(1), rs.getBigDecimal(2), rs.getInt(3)));
+        return rows.isEmpty() ? new DefaultLimits(new BigDecimal("25.00"), new BigDecimal("3.00"), 60) : rows.get(0);
     }
 
     /**
