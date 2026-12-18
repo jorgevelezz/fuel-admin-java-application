@@ -5,7 +5,7 @@ CREATE SCHEMA fuel_api;
 CREATE SCHEMA fuel_llm;
 
 CREATE TABLE fuel_api.app_user (
-    id uuid PRIMARY KEY, email text NOT NULL, password_hash text,
+    id uuid PRIMARY KEY, email text NOT NULL, display_name text, password_hash text,
     role text NOT NULL DEFAULT 'user', status text NOT NULL DEFAULT 'active',
     last_login_at timestamptz, created_at timestamptz NOT NULL DEFAULT now(), deleted_at timestamptz);
 CREATE TABLE fuel_api.meal_analysis (
@@ -21,7 +21,8 @@ CREATE TABLE fuel_api.ai_request (
     id uuid PRIMARY KEY, kind text NOT NULL DEFAULT 'chat', action text, status text NOT NULL,
     error_code text, request_id text, created_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE fuel_api.feedback (
-    id uuid PRIMARY KEY, kind text NOT NULL, status text NOT NULL DEFAULT 'nuevo');
+    id uuid PRIMARY KEY, user_id uuid, kind text NOT NULL, message text NOT NULL DEFAULT '', screen text, app_version text, device text,
+    status text NOT NULL DEFAULT 'nuevo', created_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE fuel_api.barcode_miss (
     barcode text PRIMARY KEY, resolved_at timestamptz, times integer NOT NULL DEFAULT 1);
 CREATE TABLE fuel_llm.llm_call (

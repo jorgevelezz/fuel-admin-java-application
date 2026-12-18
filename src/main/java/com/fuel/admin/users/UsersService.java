@@ -147,7 +147,7 @@ public class UsersService {
                 count("SELECT count(*) FROM fuel_api.feedback WHERE status = 'nuevo'"));
 
         List<UserRow> rows = jdbc.query(
-                "SELECT u.id, u.email, u.role, u.last_login_at, "
+                "SELECT u.id, u.display_name, u.email, u.role, u.last_login_at, "
                         + "(SELECT goal FROM fuel_api.goal gl WHERE gl.user_id = u.id AND gl.valid_to IS NULL LIMIT 1) AS goal, "
                         + "(SELECT count(*) FROM fuel_api.meal m WHERE m.user_id = u.id AND m.deleted_at IS NULL AND m.date >= ?) AS meals7, "
                         + "(SELECT count(*) FROM fuel_llm.llm_call c WHERE c.user_id = u.id AND c.created_at >= ? AND c.created_at < ?) AS calls, "
@@ -161,7 +161,7 @@ public class UsersService {
                     boolean blk = rs.getBoolean("blocked");
                     boolean recent = login != null && !login.before(d7);
                     String status = blk ? "bloqueado" : (meals7 == 0 && calls == 0 && !recent) ? "sin uso" : "ok";
-                    return new UserRow(rs.getString("id"), mask(rs.getString("email")), rs.getString("role"), rs.getString("goal"),
+                    return new UserRow(rs.getString("id"), rs.getString("display_name"), mask(rs.getString("email")), rs.getString("role"), rs.getString("goal"),
                             login == null ? null : login.toInstant(), meals7, calls, rs.getBigDecimal("cost"), status);
                 }, day7, month, tomorrow, month, tomorrow);
 
@@ -170,7 +170,7 @@ public class UsersService {
     }
 
     /** «jorge@gmail.com» → «j***@…»: ni el resto del nombre ni el dominio. */
-    static String mask(String email) {
+    public static String mask(String email) {
         if (email == null || email.isBlank()) {
             return "***";
         }

@@ -16,7 +16,7 @@ public final class UserDetailDtos {
                      boolean ownCaps, boolean blocked, String blockedReason) {
     }
 
-    public record UserDetail(String userId, String email, String role, String accountStatus, String goal, Instant createdAt,
+    public record UserDetail(String userId, String name, String email, String role, String accountStatus, String goal, Instant createdAt,
                              Instant lastLogin, long openSessions, Activity activity, Ai ai) {
     }
 }

@@ -12,7 +12,10 @@ import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+
+import com.fuel.admin.invites.FuelApiClient;
 
 @IntegrationTest
 class FoodsTest {
@@ -25,6 +28,7 @@ class FoodsTest {
 
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
+    @MockitoBean FuelApiClient api;
 
     private void seed() {
         jdbc.update("INSERT INTO fuel_api.food (id, source, name_original, name_es, kcal, fiber_g, salt_g, sugar_g, barcode, owner_user_id) VALUES "
@@ -89,5 +93,20 @@ class FoodsTest {
                 .andExpect(jsonPath("$.coverage[?(@.source=='ciqual')].withFiber").value(1))
                 .andExpect(jsonPath("$.coverage[?(@.source=='ciqual')].withSugar").value(0))
                 .andExpect(jsonPath("$.coverage[?(@.source=='off')].withSugar").value(1));
+    }
+
+    @Test
+    void ingredientsNotFoundGoThroughFuelApiAndCarryReasons() throws Exception {
+        org.mockito.Mockito.when(api.configured()).thenReturn(true);
+        org.mockito.Mockito.when(api.notFoundFoods(0, 50)).thenReturn(java.util.Map.of("items",
+                java.util.List.of(java.util.Map.of("name", "salsa secreta", "times", 3)), "page", 0, "size", 50, "total", 1));
+        mvc.perform(get("/api/v1/foods/not-found")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/foods/not-found").with(jwt())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].name").value("salsa secreta")).andExpect(jsonPath("$.total").value(1));
+        mvc.perform(get("/api/v1/foods/not-found?size=999&page=-3").with(jwt())).andExpect(status().isOk());
+        org.mockito.Mockito.verify(api).notFoundFoods(0, 200);
+        org.mockito.Mockito.when(api.configured()).thenReturn(false);
+        mvc.perform(get("/api/v1/foods/not-found").with(jwt())).andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").value("El panel aún no está conectado a fuel-api"));
     }
 }

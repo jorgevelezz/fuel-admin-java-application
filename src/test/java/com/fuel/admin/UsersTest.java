@@ -35,6 +35,7 @@ class UsersTest {
                 + "(?, 'jorge@gmail.com', 'admin', 'active', '2026-12-17T10:00:00Z', '2026-12-11T10:00:00Z'), "
                 + "(?, 'otra@fuel.test', 'user', 'active', '2026-12-16T10:00:00Z', '2026-12-12T10:00:00Z'), "
                 + "(?, 'sin@fuel.test', 'user', 'active', '2026-11-01T10:00:00Z', '2026-11-01T10:00:00Z')", A, B, C);
+        jdbc.update("UPDATE fuel_api.app_user SET display_name = 'Jorge' WHERE id = ?", A);
         jdbc.update("INSERT INTO fuel_api.app_user (id, email, status, deleted_at) VALUES (?, 'borrada@fuel.test', 'deleted', now())", D);
         for (String d : new String[] {"2026-12-13", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17"}) {
             meal(A, d, d.endsWith("17") ? "ai_photo" : "manual");
@@ -127,6 +128,7 @@ class UsersTest {
                 .andExpect(jsonPath("$.health.unreadFeedback").value(1))
                 .andExpect(jsonPath("$.users.length()").value(3))
                 .andExpect(jsonPath("$.users[0].email").value("j***@…"))
+                .andExpect(jsonPath("$.users[0].name").value("Jorge"))
                 .andExpect(jsonPath("$.users[0].goal").value("def"))
                 .andExpect(jsonPath("$.users[0].meals7d").value(5))
                 .andExpect(jsonPath("$.users[0].status").value("ok"))

@@ -24,6 +24,11 @@ public class ShortCache {
         this.ttlMs = seconds * 1000;
     }
 
+    /** Tras un cambio hecho desde el panel, para que se vea al momento y no a los 15 s. */
+    public void clear() {
+        entries.clear();
+    }
+
     @SuppressWarnings("unchecked")
     public <T> T get(String key, Supplier<T> load) {
         if (ttlMs <= 0) {

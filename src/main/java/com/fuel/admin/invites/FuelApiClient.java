@@ -32,7 +32,7 @@ public class FuelApiClient {
         this.configured = props.apiUrl() != null && !props.apiUrl().isBlank() && props.apiAdminKey() != null
                 && !props.apiAdminKey().isBlank();
         this.http = configured
-                ? RestClient.builder().baseUrl(props.apiUrl().replaceAll("/+$", "") + "/api/v1/service/invites")
+                ? RestClient.builder().baseUrl(props.apiUrl().replaceAll("/+$", "") + "/api/v1/service")
                         .defaultHeader("X-Admin-Key", props.apiAdminKey()).build()
                 : null;
     }
@@ -42,15 +42,29 @@ public class FuelApiClient {
     }
 
     public List<Map<String, Object>> list() {
-        return call(() -> http.get().retrieve().body(LIST));
+        return call(() -> http.get().uri("/invites").retrieve().body(LIST));
     }
 
     public List<Map<String, Object>> create(Map<String, Object> body) {
-        return call(() -> http.post().body(body).retrieve().body(LIST));
+        return call(() -> http.post().uri("/invites").body(body).retrieve().body(LIST));
+    }
+
+    /** Ingredientes que el análisis no encontró en el catálogo (name, times, firstSeen, lastSeen + page, size, total). */
+    public Map<String, Object> notFoundFoods(int page, int size) {
+        return call(() -> http.get().uri("/foods/not-found?page={p}&size={s}", page, size).retrieve().body(MAP));
+    }
+
+    /** Bloquea o devuelve el acceso a la app de una cuenta (fuel-api cierra sus sesiones al bloquear). */
+    public Map<String, Object> setAccountBlocked(String userId, boolean blocked) {
+        return call(() -> http.put().uri("/users/{id}/block", userId).body(Map.of("blocked", blocked)).retrieve().body(MAP));
+    }
+
+    public Map<String, Object> setFeedbackStatus(String id, String status) {
+        return call(() -> http.put().uri("/feedback/{id}/status", id).body(Map.of("status", status)).retrieve().body(MAP));
     }
 
     public Map<String, Object> revoke(String code) {
-        return call(() -> http.delete().uri("/{code}", code).retrieve().body(MAP));
+        return call(() -> http.delete().uri("/invites/{code}", code).retrieve().body(MAP));
     }
 
     private <T> T call(java.util.function.Supplier<T> request) {

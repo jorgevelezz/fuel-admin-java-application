@@ -41,12 +41,12 @@ public class UserDetailService {
 
     public UserDetail detail(UUID id) {
         List<UserDetail> rows = jdbc.query(
-                "SELECT u.id, u.email, u.role, u.status, u.created_at, u.last_login_at, "
+                "SELECT u.id, u.display_name, u.email, u.role, u.status, u.created_at, u.last_login_at, "
                         + "(SELECT goal FROM fuel_api.goal gl WHERE gl.user_id = u.id AND gl.valid_to IS NULL LIMIT 1) AS goal "
                         + "FROM fuel_api.app_user u WHERE u.id = ? AND u.deleted_at IS NULL AND u.status <> 'deleted'",
                 (rs, i) -> {
                     Timestamp login = rs.getTimestamp("last_login_at");
-                    return new UserDetail(rs.getString("id"), UsersService.mask(rs.getString("email")), rs.getString("role"),
+                    return new UserDetail(rs.getString("id"), rs.getString("display_name"), UsersService.mask(rs.getString("email")), rs.getString("role"),
                             rs.getString("status"), rs.getString("goal"), rs.getTimestamp("created_at").toInstant(),
                             login == null ? null : login.toInstant(), 0, null, null);
                 }, id);
@@ -85,6 +85,6 @@ public class UserDetailService {
                             m != null || d != null, rs.getBoolean(3), rs.getString(4));
                 }, id);
         Ai ai = own.isEmpty() ? new Ai(callsMonth, cost, callsToday, defMonthly, defDaily, false, false, null) : own.get(0);
-        return new UserDetail(u.userId(), u.email(), u.role(), u.accountStatus(), u.goal(), u.createdAt(), u.lastLogin(), sessions, activity, ai);
+        return new UserDetail(u.userId(), u.name(), u.email(), u.role(), u.accountStatus(), u.goal(), u.createdAt(), u.lastLogin(), sessions, activity, ai);
     }
 }

@@ -35,7 +35,7 @@ public final class UsersDtos {
     public record Health(int withWeight7d, int withoutGoal, int inactive7d, int unreadFeedback) {
     }
 
-    public record UserRow(String userId, String email, String role, String goal, Instant lastLogin, long meals7d,
+    public record UserRow(String userId, String name, String email, String role, String goal, Instant lastLogin, long meals7d,
                           long aiCallsMonth, BigDecimal costMonthUsd, String status) {
     }
 
