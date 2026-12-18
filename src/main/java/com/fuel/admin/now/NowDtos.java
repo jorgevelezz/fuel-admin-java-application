@@ -36,8 +36,9 @@ public final class NowDtos {
             String previousLabel) {
     }
 
+    /** userId/user: de quién era, para abrir su ficha (null en tareas del sistema). */
     public record RecentCall(Instant at, String action, String model, Integer latencyMs, BigDecimal costUsd,
-            String status) {
+            String status, String userId, String user) {
     }
 
     public record Activity(

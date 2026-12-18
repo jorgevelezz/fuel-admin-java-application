@@ -48,12 +48,13 @@ public class SettingsService {
 
     public SettingsResponse settings() {
         List<ActionRow> actions = jdbc.query(
-                "SELECT a.key, m.model_name AS model, fm.model_name AS fb, a.effort, a.max_tokens, a.daily_per_user, a.enabled, a.system_job "
+                "SELECT a.key, m.model_name AS model, fm.model_name AS fb, a.effort, a.max_tokens, a.daily_per_user, a.enabled, a.system_job, "
+                        + "a.model_id, a.fallback_model_id "
                         + "FROM fuel_llm.llm_action a JOIN fuel_llm.llm_model m ON m.id = a.model_id "
                         + "LEFT JOIN fuel_llm.llm_model fm ON fm.id = a.fallback_model_id ORDER BY a.key",
                 (rs, i) -> new ActionRow(rs.getString("key"), rs.getString("model"), rs.getString("fb"), rs.getString("effort"),
                         rs.getInt("max_tokens"), (Integer) rs.getObject("daily_per_user"), rs.getBoolean("enabled"),
-                        rs.getBoolean("system_job")));
+                        rs.getBoolean("system_job"), rs.getString("model_id"), rs.getString("fallback_model_id")));
         List<Limits> limitRows = jdbc.query(
                 "SELECT global_monthly_usd, default_monthly_usd, default_daily_calls, updated_at FROM fuel_llm.llm_limits WHERE id = 1",
                 (rs, i) -> new Limits(rs.getBigDecimal(1), rs.getBigDecimal(2), rs.getInt(3),
@@ -67,9 +68,9 @@ public class SettingsService {
                         + "FROM fuel_llm.llm_action a ORDER BY a.key",
                 (rs, i) -> new PromptRow(rs.getString("key"), (Integer) rs.getObject("v"), rs.getInt("n"), rs.getString("note")));
         List<ModelRow> models = jdbc.query(
-                "SELECT model_name, input_usd_mtok, output_usd_mtok, cache_read_usd_mtok, supports_images FROM fuel_llm.llm_model "
+                "SELECT id, model_name, input_usd_mtok, output_usd_mtok, cache_read_usd_mtok, supports_images FROM fuel_llm.llm_model "
                         + "WHERE enabled ORDER BY model_name",
-                (rs, i) -> new ModelRow(rs.getString(1), rs.getBigDecimal(2), rs.getBigDecimal(3), rs.getBigDecimal(4), rs.getBoolean(5)));
+                (rs, i) -> new ModelRow(rs.getString(1), rs.getString(2), rs.getBigDecimal(3), rs.getBigDecimal(4), rs.getBigDecimal(5), rs.getBoolean(6)));
         Timestamp now = Timestamp.from(Instant.now(clock));
         Timestamp d30 = Timestamp.from(Instant.now(clock).minusSeconds(30L * 86400));
         Access access = new Access(
@@ -102,18 +103,42 @@ public class SettingsService {
     public Done changeAction(String who, String key, ActionChange in) {
         Map<String, Object> current = llm.actions().stream().filter(a -> key.equals(a.get("key"))).findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Acción desconocida"));
-        Map<String, Object> before = Map.of("dailyPerUser", Objects.toString(current.get("dailyPerUser"), "sin tope"),
-                "enabled", current.get("enabled"));
+        Map<String, Object> before = new java.util.LinkedHashMap<>();
+        before.put("dailyPerUser", Objects.toString(current.get("dailyPerUser"), "sin tope"));
+        before.put("enabled", current.get("enabled"));
+        before.put("modelId", current.get("modelId"));
+        before.put("fallbackModelId", Objects.toString(current.get("fallbackModelId"), "ninguna"));
+        before.put("effort", Objects.toString(current.get("effort"), "—"));
+        before.put("maxTokens", current.get("maxTokens"));
         Map<String, Object> body = new HashMap<>(current);
         body.remove("key");
         body.remove("activePromptVersion");
         body.remove("updatedAt");
         body.put("dailyPerUser", in.dailyPerUser());
         body.put("enabled", in.enabled());
+        // Modelo, reserva, effort y máx. tokens solo cambian si llegan; null = se quedan como están
+        if (in.modelId() != null && !in.modelId().isBlank()) {
+            body.put("modelId", in.modelId());
+        }
+        if (in.fallbackModelId() != null) {
+            body.put("fallbackModelId", in.fallbackModelId().isBlank() ? null : in.fallbackModelId());
+        }
+        if (in.effort() != null) {
+            body.put("effort", in.effort());
+        }
+        if (in.maxTokens() != null) {
+            body.put("maxTokens", in.maxTokens());
+        }
         Map<String, Object> after = llm.putAction(key, body);
-        log.info("AJUSTES {}: acción {} {} → tope {} activa {}", who, key, before, in.dailyPerUser(), in.enabled());
-        return new Done("action:" + key, before, Map.of("dailyPerUser", Objects.toString(after.get("dailyPerUser"), "sin tope"),
-                "enabled", after.get("enabled")));
+        log.info("AJUSTES {}: acción {} {} → {}", who, key, before, body);
+        Map<String, Object> out = new java.util.LinkedHashMap<>();
+        out.put("dailyPerUser", Objects.toString(after.get("dailyPerUser"), "sin tope"));
+        out.put("enabled", after.get("enabled"));
+        out.put("modelId", after.get("modelId"));
+        out.put("fallbackModelId", Objects.toString(after.get("fallbackModelId"), "ninguna"));
+        out.put("effort", Objects.toString(after.get("effort"), "—"));
+        out.put("maxTokens", after.get("maxTokens"));
+        return new Done("action:" + key, before, out);
     }
 
     /** Topes propios de una persona (null = los de por defecto); si estaba pausada, sigue pausada. */

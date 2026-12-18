@@ -60,6 +60,19 @@ public class LlmAdminClient {
         return call(() -> http.put().uri("/users/{id}/limit", userId).body(body).retrieve().body(MAP));
     }
 
+    /** Versiones de prompt de una acción, con su texto (la más nueva primero). */
+    public List<Map<String, Object>> promptVersions(String key) {
+        return call(() -> http.get().uri("/actions/{key}/prompts", key).retrieve().body(LIST));
+    }
+
+    public Map<String, Object> newPrompt(String key, Map<String, Object> body) {
+        return call(() -> http.post().uri("/actions/{key}/prompts", key).body(body).retrieve().body(MAP));
+    }
+
+    public Map<String, Object> activatePrompt(String key, int version) {
+        return call(() -> http.post().uri("/actions/{key}/prompts/{v}/activate", key, version).retrieve().body(MAP));
+    }
+
     private <T> T call(java.util.function.Supplier<T> request) {
         if (!configured) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,

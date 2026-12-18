@@ -31,7 +31,16 @@ public final class ErrorsDtos {
     public record CodeCount(String code, long count) {
     }
 
-    public record RecentError(Instant at, String action, String code, String requestId) {
+    public record RecentError(Instant at, String action, String code, String requestId, String userId, String user) {
+    }
+
+    /** Un análisis de comida que necesitó 3 rondas o más: quién, cuándo, de qué tipo y si acabó guardado como comida. */
+    public record RoundsItem(String id, Instant at, String userId, String user, String mode, int rounds, boolean saved) {
+    }
+
+    /** Un código de barras que la app no supo resolver, con el motivo y lo que dijo Open Food Facts. */
+    public record BarcodeItem(String barcode, String reason, int times, String offName, String offBrand, Instant firstSeen,
+                              Instant lastSeen) {
     }
 
     public record ActionLatency(String action, long avgMs) {

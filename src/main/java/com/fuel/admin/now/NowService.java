@@ -177,15 +177,18 @@ public class NowService {
 
     private List<RecentCall> recentCalls() {
         return jdbc.query(
-                "SELECT created_at, action_key, model_name, latency_ms, cost_usd, status "
-                        + "FROM fuel_llm.llm_call ORDER BY created_at DESC LIMIT 6",
+                "SELECT c.created_at, c.action_key, c.model_name, c.latency_ms, c.cost_usd, c.status, c.user_id, u.display_name, u.email "
+                        + "FROM fuel_llm.llm_call c LEFT JOIN fuel_api.app_user u ON u.id = c.user_id ORDER BY c.created_at DESC LIMIT 6",
                 (rs, i) -> new RecentCall(
                         rs.getTimestamp("created_at").toInstant(),
                         rs.getString("action_key"),
                         rs.getString("model_name"),
                         (Integer) rs.getObject("latency_ms"),
                         rs.getBigDecimal("cost_usd"),
-                        rs.getString("status")));
+                        rs.getString("status"),
+                        rs.getString("user_id"),
+                        rs.getString("display_name") != null && !rs.getString("display_name").isBlank() ? rs.getString("display_name")
+                                : rs.getString("email") == null ? null : com.fuel.admin.users.UsersService.mask(rs.getString("email"))));
     }
 
     // ---------- Actividad de la app ----------

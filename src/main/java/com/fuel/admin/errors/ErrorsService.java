@@ -127,10 +127,11 @@ public class ErrorsService {
     /** Los 6 últimos errores de todo el histórico (no solo del periodo): con su request_id para buscarlo en los logs. */
     private List<RecentError> recent() {
         return jdbc.query(
-                "SELECT created_at, coalesce(action, kind) AS action, coalesce(error_code, ?) AS code, request_id "
-                        + "FROM fuel_api.ai_request WHERE status = 'error' AND coalesce(error_code, '') <> 'ACTION_DISABLED' ORDER BY created_at DESC LIMIT 6",
+                "SELECT r.created_at, coalesce(r.action, r.kind) AS action, coalesce(r.error_code, ?) AS code, r.request_id, "
+                        + "r.user_id, u.display_name, u.email "
+                        + "FROM fuel_api.ai_request r LEFT JOIN fuel_api.app_user u ON u.id = r.user_id WHERE r.status = 'error' AND coalesce(r.error_code, '') <> 'ACTION_DISABLED' ORDER BY r.created_at DESC LIMIT 6",
                 (rs, i) -> new RecentError(rs.getTimestamp("created_at").toInstant(), rs.getString("action"),
-                        rs.getString("code"), rs.getString("request_id")),
+                        rs.getString("code"), rs.getString("request_id"), rs.getString("user_id"), who(rs)),
                 UNKNOWN);
     }
 
@@ -155,6 +156,39 @@ public class ErrorsService {
         return n(jdbc.queryForObject(
                 "SELECT count(*) FROM fuel_api.meal_analysis WHERE rounds >= 3 AND created_at >= ? AND created_at < ?",
                 Long.class, from, to));
+    }
+
+    /** Análisis con 3 rondas o más en el periodo, los más recientes primero (máx. 50). */
+    public java.util.List<ErrorsDtos.RoundsItem> rounds(Range range) {
+        ZonedDateTime now = ZonedDateTime.now(clock).withZoneSameInstant(zone);
+        LocalDate today = now.toLocalDate();
+        Timestamp from = ts(today.minusDays(range.days() - 1L).atStartOfDay(zone).toInstant());
+        Timestamp to = ts(today.plusDays(1).atStartOfDay(zone).toInstant());
+        return jdbc.query("SELECT a.id, a.created_at, a.user_id, a.mode, a.rounds, u.display_name, u.email, "
+                + "EXISTS (SELECT 1 FROM fuel_api.meal m WHERE m.analysis_id = a.id AND m.deleted_at IS NULL) AS saved "
+                + "FROM fuel_api.meal_analysis a LEFT JOIN fuel_api.app_user u ON u.id = a.user_id "
+                + "WHERE a.rounds >= 3 AND a.created_at >= ? AND a.created_at < ? ORDER BY a.created_at DESC LIMIT 50",
+                (rs, i) -> new ErrorsDtos.RoundsItem(rs.getString("id"), rs.getTimestamp("created_at").toInstant(), rs.getString("user_id"),
+                        who(rs), rs.getString("mode"), rs.getInt("rounds"), rs.getBoolean("saved")), from, to);
+    }
+
+    /** Códigos de barras sin resolver, los más pedidos primero (máx. 50). */
+    public java.util.List<ErrorsDtos.BarcodeItem> barcodes() {
+        return jdbc.query("SELECT barcode, reason, times, off_name, off_brand, first_seen, last_seen FROM fuel_api.barcode_miss "
+                + "WHERE resolved_at IS NULL ORDER BY times DESC, last_seen DESC LIMIT 50",
+                (rs, i) -> new ErrorsDtos.BarcodeItem(rs.getString("barcode"), rs.getString("reason"), rs.getInt("times"),
+                        rs.getString("off_name"), rs.getString("off_brand"), rs.getTimestamp("first_seen").toInstant(),
+                        rs.getTimestamp("last_seen").toInstant()));
+    }
+
+    /** Nombre si lo puso, si no el correo enmascarado; null si la cuenta ya no existe. */
+    private static String who(java.sql.ResultSet rs) throws java.sql.SQLException {
+        String name = rs.getString("display_name");
+        if (name != null && !name.isBlank()) {
+            return name;
+        }
+        String email = rs.getString("email");
+        return email == null ? null : com.fuel.admin.users.UsersService.mask(email);
     }
 
     private static Timestamp ts(Instant i) {

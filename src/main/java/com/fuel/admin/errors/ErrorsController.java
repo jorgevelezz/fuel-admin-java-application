@@ -28,6 +28,16 @@ public class ErrorsController {
         return cache.get("errors:" + range, () -> errors.errors(Range.parse(range)));
     }
 
+    @GetMapping("/rounds")
+    public java.util.List<ErrorsDtos.RoundsItem> rounds(@RequestParam(defaultValue = "7d") String range) {
+        return cache.get("errors-rounds:" + range, () -> errors.rounds(Range.parse(range)));
+    }
+
+    @GetMapping("/barcodes")
+    public java.util.List<ErrorsDtos.BarcodeItem> barcodes() {
+        return cache.get("errors-barcodes", errors::barcodes);
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     void badRange() {

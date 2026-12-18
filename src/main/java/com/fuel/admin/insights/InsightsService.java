@@ -35,6 +35,8 @@ import com.fuel.admin.insights.InsightsDtos.Cohort;
 import com.fuel.admin.insights.InsightsDtos.EmailStatus;
 import com.fuel.admin.insights.InsightsDtos.InfraResponse;
 import com.fuel.admin.insights.InsightsDtos.QualityResponse;
+import com.fuel.admin.insights.InsightsDtos.Problem;
+import com.fuel.admin.insights.InsightsDtos.QualityDay;
 import com.fuel.admin.insights.InsightsDtos.RetentionResponse;
 import com.fuel.admin.insights.InsightsDtos.TableSize;
 import com.fuel.admin.now.Range;
@@ -88,14 +90,19 @@ public class InsightsService {
         LocalDate first = thisWeek.minusWeeks(7);
         // semana de alta de cada persona
         Map<String, LocalDate> signup = new HashMap<>();
-        jdbc.query("SELECT u.id, u.created_at FROM fuel_api.app_user u WHERE " + LIVE, rs -> {
+        Map<String, String> names = new HashMap<>();
+        jdbc.query("SELECT u.id, u.created_at, u.display_name, u.email FROM fuel_api.app_user u WHERE " + LIVE, rs -> {
             LocalDate d = rs.getTimestamp(2).toInstant().atZone(zone).toLocalDate();
             signup.put(rs.getString(1), d.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)));
+            String n = rs.getString(3);
+            names.put(rs.getString(1), n != null && !n.isBlank() ? n : com.fuel.admin.users.UsersService.mask(rs.getString(4)));
         });
+        Map<String, LocalDate> last = new HashMap<>();
         // semanas con actividad de cada persona
         Map<String, Set<LocalDate>> weeks = new HashMap<>();
         jdbc.query("SELECT user_id, d FROM (" + ACTIVITY + ") a", rs -> {
             LocalDate d = rs.getDate(2).toLocalDate();
+            last.merge(rs.getString(1), d, (a, b) -> a.isAfter(b) ? a : b);
             weeks.computeIfAbsent(rs.getString(1), k -> new HashSet<>()).add(d.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)));
         });
         List<Cohort> cohorts = new ArrayList<>();
@@ -108,7 +115,15 @@ public class InsightsService {
                 final LocalDate target = w.plusWeeks(k);
                 retained.add((int) members.stream().filter(m -> weeks.getOrDefault(m, Set.of()).contains(target)).count());
             }
-            cohorts.add(new Cohort(w.getDayOfMonth() + "/" + w.getMonthValue(), members.size(), retained));
+            int span = retained.size();
+            List<com.fuel.admin.insights.InsightsDtos.CohortMember> people = members.stream().sorted()
+                    .map(m -> new com.fuel.admin.insights.InsightsDtos.CohortMember(m, names.get(m),
+                            java.util.stream.IntStream.range(0, span).mapToObj(k -> weeks.getOrDefault(m, Set.of()).contains(cw.plusWeeks(k))).toList(),
+                            last.get(m)))
+                    .sorted(java.util.Comparator.comparing((com.fuel.admin.insights.InsightsDtos.CohortMember p) -> p.lastActive(),
+                            java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())))
+                    .toList();
+            cohorts.add(new Cohort(w.getDayOfMonth() + "/" + w.getMonthValue(), members.size(), retained, people));
         }
         return new RetentionResponse(Instant.now(clock), accounts, a0, a7, a30, cohorts);
     }
@@ -122,10 +137,12 @@ public class InsightsService {
         List<ActionQuality> byAction = jdbc.query(
                 "SELECT action_key, count(*) AS n, count(*) FILTER (WHERE status = 'ok'), count(*) FILTER (WHERE status = 'escalated'), "
                         + "count(*) FILTER (WHERE status = 'refused'), count(*) FILTER (WHERE status = 'invalid_output'), "
-                        + "count(*) FILTER (WHERE status = 'error') FROM fuel_llm.llm_call "
+                        + "count(*) FILTER (WHERE status = 'error'), round(avg(latency_ms)), "
+                        + "round(percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms)) FROM fuel_llm.llm_call "
                         + "WHERE created_at >= ? AND created_at < ? AND status IN ('ok','escalated','refused','invalid_output','error') "
                         + "GROUP BY action_key ORDER BY n DESC, action_key",
-                (rs, i) -> new ActionQuality(rs.getString(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.getLong(5), rs.getLong(6), rs.getLong(7)),
+                (rs, i) -> new ActionQuality(rs.getString(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.getLong(5), rs.getLong(6), rs.getLong(7),
+                        rs.getObject(8) == null ? null : rs.getLong(8), rs.getObject(9) == null ? null : rs.getLong(9)),
                 from, to);
         long calls = byAction.stream().mapToLong(ActionQuality::calls).sum();
         long success = byAction.stream().mapToLong(a -> a.ok() + a.escalated()).sum();
@@ -138,9 +155,49 @@ public class InsightsService {
         Map<String, Object> a = jdbc.queryForMap(
                 "SELECT count(*) AS n, coalesce(avg(rounds), 0) AS avg, count(*) FILTER (WHERE rounds > 2) AS over FROM fuel_api.meal_analysis "
                         + "WHERE created_at >= ? AND created_at < ?", from, to);
+        long saved = count("SELECT count(*) FROM fuel_api.meal_analysis a WHERE a.created_at >= ? AND a.created_at < ? "
+                + "AND EXISTS (SELECT 1 FROM fuel_api.meal m WHERE m.analysis_id = a.id AND m.deleted_at IS NULL)", from, to);
+        Map<String, Long> rounds = new LinkedHashMap<>();
+        for (String k : new String[] { "1", "2", "3", "4+" }) {
+            rounds.put(k, 0L);
+        }
+        jdbc.query("SELECT CASE WHEN rounds >= 4 THEN '4+' ELSE rounds::text END, count(*) FROM fuel_api.meal_analysis "
+                + "WHERE created_at >= ? AND created_at < ? GROUP BY 1", rs -> {
+                    rounds.merge(rs.getString(1), rs.getLong(2), Long::sum);
+                }, from, to);
         Analyses analyses = new Analyses(((Number) a.get("n")).longValue(), Math.round(((Number) a.get("avg")).doubleValue() * 10) / 10.0,
-                ((Number) a.get("over")).longValue(), modes);
-        return new QualityResponse(Instant.now(clock), range.code(), calls, success, calls - success, byAction, analyses);
+                ((Number) a.get("over")).longValue(), modes, saved, rounds);
+
+        Map<LocalDate, long[]> perDay = new java.util.TreeMap<>();
+        for (LocalDate d = today.minusDays(range.days() - 1L); !d.isAfter(today); d = d.plusDays(1)) {
+            perDay.put(d, new long[2]);
+        }
+        jdbc.query("SELECT (created_at AT TIME ZONE ?)::date, count(*), count(*) FILTER (WHERE status IN ('refused','invalid_output','error')) "
+                + "FROM fuel_llm.llm_call WHERE created_at >= ? AND created_at < ? AND status IN ('ok','escalated','refused','invalid_output','error') GROUP BY 1",
+                rs -> {
+                    long[] v = perDay.get(rs.getDate(1).toLocalDate());
+                    if (v != null) {
+                        v[0] = rs.getLong(2);
+                        v[1] = rs.getLong(3);
+                    }
+                }, zone.getId(), from, to);
+        List<QualityDay> daily = perDay.entrySet().stream()
+                .map(e -> new QualityDay(e.getKey().getDayOfMonth() + "/" + e.getKey().getMonthValue(), e.getValue()[0], e.getValue()[1])).toList();
+
+        List<Problem> problems = jdbc.query(
+                "SELECT c.created_at, c.action_key, c.status, c.model_name, c.user_id, c.prompt_version, u.display_name, u.email "
+                        + "FROM fuel_llm.llm_call c LEFT JOIN fuel_api.app_user u ON u.id = c.user_id "
+                        + "WHERE c.created_at >= ? AND c.created_at < ? AND c.status IN ('refused','invalid_output','error') "
+                        + "ORDER BY c.created_at DESC LIMIT 15",
+                (rs, i) -> {
+                    String name = rs.getString("display_name");
+                    String email = rs.getString("email");
+                    return new Problem(rs.getTimestamp("created_at").toInstant(), rs.getString("action_key"), rs.getString("status"),
+                            rs.getString("model_name"), rs.getString("user_id"),
+                            name != null && !name.isBlank() ? name : email == null ? null : com.fuel.admin.users.UsersService.mask(email),
+                            rs.getObject("prompt_version") == null ? null : rs.getInt("prompt_version"));
+                }, from, to);
+        return new QualityResponse(Instant.now(clock), range.code(), calls, success, calls - success, byAction, analyses, daily, problems);
     }
 
     // ---------------- Alertas ----------------

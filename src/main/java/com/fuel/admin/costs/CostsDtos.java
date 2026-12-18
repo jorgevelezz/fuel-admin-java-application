@@ -35,8 +35,9 @@ public final class CostsDtos {
     public record ActionCost(String action, long calls, BigDecimal totalUsd, BigDecimal avgUsd, Long avgLatencyMs) {
     }
 
+    /** user = id corto; userId para abrir su ficha; name = nombre o email enmascarado. */
     public record UserCost(String user, BigDecimal monthUsd, BigDecimal capUsd, long callsToday, int dailyCap,
-            boolean blocked) {
+            boolean blocked, String userId, String name) {
     }
 
     /** Tope diario por usuario de una acción y lo que lleva hoy el usuario que más la ha usado. */

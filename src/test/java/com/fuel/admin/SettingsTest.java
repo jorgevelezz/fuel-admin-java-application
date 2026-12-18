@@ -67,6 +67,8 @@ class SettingsTest {
                 .andExpect(jsonPath("$.actions.length()").value(2))
                 .andExpect(jsonPath("$.actions[0].action").value("chat"))
                 .andExpect(jsonPath("$.actions[0].model").value("claude-haiku-5-5"))
+                .andExpect(jsonPath("$.actions[0].modelId").value("haiku"))
+                .andExpect(jsonPath("$.models[0].id").value("haiku"))
                 .andExpect(jsonPath("$.actions[0].dailyPerUser").value(60))
                 .andExpect(jsonPath("$.actions[1].fallbackModel").value("claude-sonnet-5-5"))
                 .andExpect(jsonPath("$.actions[1].dailyPerUser").isEmpty())
@@ -127,6 +129,26 @@ class SettingsTest {
         verify(llm).putAction(eq("chat"), sent.capture());
         org.assertj.core.api.Assertions.assertThat(sent.getValue()).containsEntry("description", "Coach").containsEntry("modelId", "haiku")
                 .containsEntry("dailyPerUser", 20).doesNotContainKeys("key", "activePromptVersion", "updatedAt");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void tambienSeCambiaModeloReservaEffortYTokensYSoloSiLlegan() throws Exception {
+        Map<String, Object> current = new java.util.HashMap<>(Map.of("key", "chat", "description", "Coach", "modelId", "haiku",
+                "fallbackModelId", "sonnet", "maxTokens", 6000, "effort", "medium", "dailyPerUser", 60, "enabled", true));
+        when(llm.actions()).thenReturn(List.of(current));
+        when(llm.putAction(eq("chat"), any())).thenReturn(Map.of("modelId", "sonnet", "maxTokens", 8000, "effort", "high", "enabled", true));
+        send("/actions/chat", "{\"dailyPerUser\":60,\"enabled\":true,\"modelId\":\"sonnet\",\"fallbackModelId\":\"\",\"effort\":\"high\",\"maxTokens\":8000}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.before.modelId").value("haiku"))
+                .andExpect(jsonPath("$.after.modelId").value("sonnet"))
+                .andExpect(jsonPath("$.after.fallbackModelId").value("ninguna"));
+        ArgumentCaptor<Map<String, Object>> sent = ArgumentCaptor.forClass(Map.class);
+        verify(llm).putAction(eq("chat"), sent.capture());
+        org.assertj.core.api.Assertions.assertThat(sent.getValue()).containsEntry("modelId", "sonnet").containsEntry("fallbackModelId", null)
+                .containsEntry("effort", "high").containsEntry("maxTokens", 8000).containsEntry("description", "Coach");
+        send("/actions/chat", "{\"dailyPerUser\":60,\"enabled\":true,\"effort\":\"turbo\"}").andExpect(status().isBadRequest());
+        send("/actions/chat", "{\"dailyPerUser\":60,\"enabled\":true,\"maxTokens\":10}").andExpect(status().isBadRequest());
     }
 
     @Test

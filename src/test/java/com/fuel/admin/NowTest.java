@@ -128,7 +128,9 @@ class NowTest {
         assertThat(recent).hasSize(6);
         assertThat(recent.get(0).get("status").asText()).isEqualTo("over_daily");
         assertThat(Instant.parse(recent.get(0).get("at").asText())).isEqualTo(Instant.parse("2026-12-17T14:10:00Z"));
-        assertThat(recent.get(0).has("userId")).isFalse();
+        // sin contenido, pero con de quién era para poder abrir su ficha
+        assertThat(recent.get(0).has("userId")).isTrue();
+        assertThat(recent.get(0).has("prompt")).isFalse();
     }
 
     @Test

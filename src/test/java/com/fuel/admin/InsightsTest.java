@@ -48,7 +48,12 @@ class InsightsTest {
                 .andExpect(jsonPath("$.accounts").value(2))
                 .andExpect(jsonPath("$.active7d").value(1))
                 .andExpect(jsonPath("$.cohorts[6].signups").value(2))
-                .andExpect(jsonPath("$.cohorts[6].retained", org.hamcrest.Matchers.contains(2, 1)));
+                .andExpect(jsonPath("$.cohorts[6].retained", org.hamcrest.Matchers.contains(2, 1)))
+                // cada semana se abre en sus personas: semanas que volvió, última vez y enlace a la ficha
+                .andExpect(jsonPath("$.cohorts[6].members.length()").value(2))
+                .andExpect(jsonPath("$.cohorts[6].members[0].weeks", org.hamcrest.Matchers.contains(true, true)))
+                .andExpect(jsonPath("$.cohorts[6].members[0].userId").isNotEmpty())
+                .andExpect(jsonPath("$.cohorts[6].members[1].weeks", org.hamcrest.Matchers.contains(true, false)));
     }
 
     @Test
@@ -60,7 +65,19 @@ class InsightsTest {
                 .andExpect(jsonPath("$.problems").value(1))
                 .andExpect(jsonPath("$.analyses.total").value(2))
                 .andExpect(jsonPath("$.analyses.overTwoRounds").value(1))
-                .andExpect(jsonPath("$.analyses.avgRounds").value(2.0));
+                .andExpect(jsonPath("$.analyses.avgRounds").value(2.0))
+                .andExpect(jsonPath("$.analyses.rounds['1']").value(1))
+                .andExpect(jsonPath("$.analyses.rounds['3']").value(1))
+                .andExpect(jsonPath("$.analyses.saved").value(0))
+                .andExpect(jsonPath("$.daily.length()").value(7))
+                .andExpect(jsonPath("$.daily[6].day").value("17/12"))
+                .andExpect(jsonPath("$.daily[6].calls").value(3))
+                .andExpect(jsonPath("$.daily[6].problems").value(1))
+                // lo que fue mal dice quién, qué acción y cuándo, para poder ir a verlo
+                .andExpect(jsonPath("$.recentProblems.length()").value(1))
+                .andExpect(jsonPath("$.recentProblems[0].status").value("refused"))
+                .andExpect(jsonPath("$.recentProblems[0].userId").value(A.toString()))
+                .andExpect(jsonPath("$.recentProblems[0].user").isNotEmpty());
         mvc.perform(get("/api/v1/quality?range=1y").with(jwt())).andExpect(status().isBadRequest());
     }
 

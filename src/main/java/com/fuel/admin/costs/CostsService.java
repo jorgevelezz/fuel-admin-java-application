@@ -200,10 +200,11 @@ public class CostsService {
     private List<UserCost> users(Timestamp monthStart, Timestamp to, Timestamp todayStart, DefaultLimits limits) {
         return jdbc.query(
                 "SELECT c.user_id, c.month_usd, coalesce(c.today_calls, 0) AS today, l.monthly_usd, l.daily_calls, "
-                        + "coalesce(l.blocked, false) AS blocked FROM ("
+                        + "coalesce(l.blocked, false) AS blocked, u.display_name, u.email FROM ("
                         + " SELECT user_id, sum(cost_usd) AS month_usd, count(*) FILTER (WHERE created_at >= ?) AS today_calls "
                         + " FROM fuel_llm.llm_call WHERE created_at >= ? AND created_at < ? AND user_id IS NOT NULL "
                         + " GROUP BY user_id) c LEFT JOIN fuel_llm.llm_user_limit l ON l.user_id = c.user_id "
+                        + "LEFT JOIN fuel_api.app_user u ON u.id = c.user_id "
                         + "ORDER BY c.month_usd DESC, c.user_id LIMIT 8",
                 (rs, i) -> new UserCost(
                         rs.getString("user_id").substring(0, 8),
@@ -211,7 +212,10 @@ public class CostsService {
                         rs.getBigDecimal("monthly_usd") == null ? limits.defaultMonthlyUsd() : rs.getBigDecimal("monthly_usd"),
                         rs.getLong("today"),
                         rs.getObject("daily_calls") == null ? limits.defaultDailyCalls() : rs.getInt("daily_calls"),
-                        rs.getBoolean("blocked")),
+                        rs.getBoolean("blocked"),
+                        rs.getString("user_id"),
+                        rs.getString("display_name") != null && !rs.getString("display_name").isBlank() ? rs.getString("display_name")
+                                : rs.getString("email") == null ? null : com.fuel.admin.users.UsersService.mask(rs.getString("email"))),
                 todayStart, monthStart, to);
     }
 

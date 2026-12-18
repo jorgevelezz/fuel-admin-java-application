@@ -131,6 +131,7 @@ class CostsTest {
         seed();
         costs("7d").andExpect(jsonPath("$.byUser.length()").value(2))
                 .andExpect(jsonPath("$.byUser[0].user").value("bbbbbbbb"))
+                .andExpect(jsonPath("$.byUser[0].userId").value(org.hamcrest.Matchers.startsWith("bbbbbbbb")))
                 .andExpect(jsonPath("$.byUser[0].monthUsd").value(4.0))
                 .andExpect(jsonPath("$.byUser[0].capUsd").value(10.0))
                 .andExpect(jsonPath("$.byUser[0].dailyCap").value(5))

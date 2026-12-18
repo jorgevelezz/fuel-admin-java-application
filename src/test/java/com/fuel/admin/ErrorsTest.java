@@ -145,4 +145,33 @@ class ErrorsTest {
                 .andExpect(jsonPath("$.byCode.length()").value(1))
                 .andExpect(jsonPath("$.recent.length()").value(1));
     }
+
+    @Test
+    void cadaDatoDeLaBandejaSeAbreConSuDetalle() throws Exception {
+        UUID u = UUID.randomUUID(), a = UUID.randomUUID();
+        jdbc.update("INSERT INTO fuel_api.app_user (id, email, display_name) VALUES (?, 'ana@fuel.test', 'Ana')", u);
+        jdbc.update("INSERT INTO fuel_api.meal_analysis (id, user_id, mode, rounds, created_at) VALUES (?,?,'etiqueta',4,'2026-12-16T10:00:00Z'),(?,?,'plato',1,'2026-12-16T10:00:00Z')",
+                a, u, UUID.randomUUID(), u);
+        jdbc.update("INSERT INTO fuel_api.meal (id, user_id, date, analysis_id) VALUES (?,?,'2026-12-16',?)", UUID.randomUUID(), u, a);
+        jdbc.update("INSERT INTO fuel_api.barcode_miss (barcode, reason, times, off_name) VALUES ('8410', 'sin_kcal', 3, 'Galletas'),('8411', 'no_existe', 1, null),('8412', 'no_existe', 9, null)");
+        jdbc.update("UPDATE fuel_api.barcode_miss SET resolved_at = now() WHERE barcode = '8412'");
+        req("2026-12-16T10:00:00Z", "error", "AI_WAKING", "chat", "r1");
+        jdbc.update("UPDATE fuel_api.ai_request SET user_id = ? WHERE request_id = 'r1'", u);
+
+        mvc.perform(get("/api/v1/errors/rounds").param("range", "7d").with(jwt())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(a.toString()))
+                .andExpect(jsonPath("$[0].userId").value(u.toString()))
+                .andExpect(jsonPath("$[0].user").value("Ana"))
+                .andExpect(jsonPath("$[0].mode").value("etiqueta"))
+                .andExpect(jsonPath("$[0].rounds").value(4))
+                .andExpect(jsonPath("$[0].saved").value(true));
+        mvc.perform(get("/api/v1/errors/barcodes").with(jwt())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].barcode").value("8410"))
+                .andExpect(jsonPath("$[0].reason").value("sin_kcal"))
+                .andExpect(jsonPath("$[0].offName").value("Galletas"));
+        errors("7d").andExpect(jsonPath("$.recent[0].userId").value(u.toString())).andExpect(jsonPath("$.recent[0].user").value("Ana"));
+        mvc.perform(get("/api/v1/errors/barcodes")).andExpect(status().isUnauthorized());
+    }
 }

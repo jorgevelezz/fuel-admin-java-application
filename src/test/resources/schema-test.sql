@@ -11,20 +11,21 @@ CREATE TABLE fuel_api.app_user (
 CREATE TABLE fuel_api.meal_analysis (
     id uuid PRIMARY KEY, user_id uuid NOT NULL, mode text NOT NULL, rounds smallint NOT NULL DEFAULT 1, created_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE fuel_api.meal (
-    id uuid PRIMARY KEY, user_id uuid NOT NULL, date date NOT NULL, source text NOT NULL DEFAULT 'manual',
+    id uuid PRIMARY KEY, user_id uuid NOT NULL, date date NOT NULL, source text NOT NULL DEFAULT 'manual', analysis_id uuid,
     deleted_at timestamptz, created_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE fuel_api.workout (
     id uuid PRIMARY KEY, user_id uuid NOT NULL, date date NOT NULL, deleted_at timestamptz);
 CREATE TABLE fuel_api.weight_entry (
     user_id uuid NOT NULL, date date NOT NULL, PRIMARY KEY (user_id, date));
 CREATE TABLE fuel_api.ai_request (
-    id uuid PRIMARY KEY, kind text NOT NULL DEFAULT 'chat', action text, status text NOT NULL,
+    id uuid PRIMARY KEY, user_id uuid, kind text NOT NULL DEFAULT 'chat', action text, status text NOT NULL,
     error_code text, request_id text, created_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE fuel_api.feedback (
     id uuid PRIMARY KEY, user_id uuid, kind text NOT NULL, message text NOT NULL DEFAULT '', screen text, app_version text, device text,
     status text NOT NULL DEFAULT 'nuevo', created_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE fuel_api.barcode_miss (
-    barcode text PRIMARY KEY, resolved_at timestamptz, times integer NOT NULL DEFAULT 1);
+    barcode text PRIMARY KEY, reason text NOT NULL DEFAULT 'no_existe', resolved_at timestamptz, times integer NOT NULL DEFAULT 1,
+    off_name text, off_brand text, first_seen timestamptz NOT NULL DEFAULT now(), last_seen timestamptz NOT NULL DEFAULT now());
 CREATE TABLE fuel_llm.llm_call (
     id uuid PRIMARY KEY, user_id uuid, action_key text NOT NULL, model_name text,
     input_tokens integer NOT NULL DEFAULT 0, output_tokens integer NOT NULL DEFAULT 0, cache_read_tokens integer NOT NULL DEFAULT 0,
