@@ -26,7 +26,7 @@ class ServicePingerTest {
         server.createContext("/ok", ex -> { ex.sendResponseHeaders(200, -1); ex.close(); });
         server.createContext("/ko", ex -> { ex.sendResponseHeaders(503, -1); ex.close(); });
         server.start();
-        pinger = new ServicePinger(mock(JdbcTemplate.class), new AdminProperties("x".repeat(32), 8, null, null, null, null, null, null, null));
+        pinger = new ServicePinger(mock(JdbcTemplate.class), new AdminProperties("x".repeat(32), 8, null, null, null, null, null, null, null, null, null, null));
     }
 
     @AfterEach

@@ -15,7 +15,10 @@ public record AdminProperties(
         String apiHealthUrl,
         String llmHealthUrl,
         String llmUrl,
-        String llmAdminKey) {
+        String llmAdminKey,
+        String apiUrl,
+        String apiAdminKey,
+        String webUrl) {
 
     public AdminProperties {
         adminEmails = adminEmails == null ? List.of() : adminEmails;

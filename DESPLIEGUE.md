@@ -32,7 +32,7 @@ El panel tiene dos piezas nuevas: este backend (`fuel-admin`) y la web (`fuel-ad
 2. **Backend del panel en Vercel.** Proyecto nuevo desde el repo `fuel-admin-java-application`, rama `main`, runtime de
    contenedor (usa el `Dockerfile`; el puerto lo da `PORT`). Variables (los valores no se guardan en git; ponlos a mano en Vercel):
    `DB_URL`, `DB_USER` (`fuel_admin_ro`), `DB_PASSWORD`, `DB_POOL_SIZE`, `FUEL_ADMIN_JWT_SECRET`, `FUEL_ADMIN_EMAILS`,
-   `FUEL_ADMIN_CORS_ORIGINS`, `FUEL_API_HEALTH_URL`, `FUEL_LLM_HEALTH_URL`, `FUEL_LLM_URL`, `FUEL_LLM_ADMIN_KEY`.
+   `FUEL_ADMIN_CORS_ORIGINS`, `FUEL_API_HEALTH_URL`, `FUEL_LLM_HEALTH_URL`, `FUEL_LLM_URL`, `FUEL_LLM_ADMIN_KEY`, y para **Invitaciones**: `FUEL_API_URL` (URL de fuel-api), `FUEL_API_ADMIN_KEY` (= `FUEL_SERVICE_ADMIN_KEY` de fuel-api, 32+ caracteres) y `FUEL_WEB_URL` (la web de Fuel, para armar el enlace de alta).
    - `DB_URL`: host **directo** de Neon (es lo que se ha probado). Si se agotaran las conexiones, prueba el host `-pooler`:
      el panel califica todas las tablas con su schema, así que no le afecta el problema de `search_path`.
    - `FUEL_ADMIN_JWT_SECRET`: nuevo, aleatorio, mínimo 32 caracteres.

@@ -50,3 +50,8 @@ fuel:
     # Para CAMBIAR ajustes (topes, acciones, bloqueos) el panel llama al admin de fuel-llm; no escribe en la base.
     llm-url: ${FUEL_LLM_URL:}
     llm-admin-key: ${FUEL_LLM_ADMIN_KEY:}
+    # Invitaciones: el panel llama a fuel-api (/api/v1/service/invites, cabecera X-Admin-Key); no escribe en la base.
+    api-url: ${FUEL_API_URL:}
+    api-admin-key: ${FUEL_API_ADMIN_KEY:}
+    # Web de Fuel, para armar el enlace de alta (<web>/#/registro?codigo=...)
+    web-url: ${FUEL_WEB_URL:}

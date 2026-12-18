@@ -28,6 +28,7 @@ correo está en `FUEL_ADMIN_EMAILS` **y** la cuenta tiene rol `admin` y está ac
 | GET | `/api/v1/retention` · `/quality?range` · `/alerts` · `/infra` | pestañas **Retención**, **Calidad de la IA**, **Alertas** (avisos por correo aún sin conectar) e **Infraestructura** (tamaño de Neon; los costes de Neon y Vercel necesitan una clave de lectura) |
 | PUT | `/api/v1/settings/users/{id}/limits` | tope propio de una persona (vacío = el de por defecto) |
 | GET | `/api/v1/settings` | pestaña **Ajustes**: acciones, topes, prompts, modelos y acceso (lectura) |
+| GET · POST · DELETE | `/api/v1/invites` | invitaciones de Fuel: listar, crear (rol usuario o tester, usos y caducidad) y revocar. **Pasan por fuel-api** (`FUEL_API_URL` + `FUEL_API_ADMIN_KEY`, cabecera `X-Admin-Key`); el panel no escribe en la base y no ve ni guarda contraseñas: la persona elige la suya con el enlace de alta |
 | PUT | `/api/v1/settings/limits` · `/actions/{key}` · `/users/{id}/block` | cambiar topes por defecto, tope diario o pausa de una acción, y pausar la IA a un usuario. **Pasan por el admin de fuel-llm** (`FUEL_LLM_URL` + `FUEL_LLM_ADMIN_KEY`); el panel no escribe nunca en la base, y deja en el log quién, cuándo y valor anterior/nuevo |
 
 Los «días» son los de `Europe/Madrid`, no los de UTC.
