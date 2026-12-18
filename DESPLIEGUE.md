@@ -30,7 +30,9 @@ El panel tiene dos piezas nuevas: este backend (`fuel-admin`) y la web (`fuel-ad
    - La V10 crea la fila con 25 $ global, 3 $ por usuario y 60 llamadas al día. Si en producción usabas otros valores
      por variable de entorno (`LLM_*`), cámbialos después desde Ajustes (o con `PUT /api/v1/admin/limits`).
 2. **Backend del panel en Vercel.** Proyecto nuevo desde el repo `fuel-admin-java-application`, rama `main`, runtime de
-   contenedor (usa el `Dockerfile`; el puerto lo da `PORT`). Variables: las de `.env.pro.example`.
+   contenedor (usa el `Dockerfile`; el puerto lo da `PORT`). Variables (los valores no se guardan en git; ponlos a mano en Vercel):
+   `DB_URL`, `DB_USER` (`fuel_admin_ro`), `DB_PASSWORD`, `DB_POOL_SIZE`, `FUEL_ADMIN_JWT_SECRET`, `FUEL_ADMIN_EMAILS`,
+   `FUEL_ADMIN_CORS_ORIGINS`, `FUEL_API_HEALTH_URL`, `FUEL_LLM_HEALTH_URL`, `FUEL_LLM_URL`, `FUEL_LLM_ADMIN_KEY`.
    - `DB_URL`: host **directo** de Neon (es lo que se ha probado). Si se agotaran las conexiones, prueba el host `-pooler`:
      el panel califica todas las tablas con su schema, así que no le afecta el problema de `search_path`.
    - `FUEL_ADMIN_JWT_SECRET`: nuevo, aleatorio, mínimo 32 caracteres.
@@ -51,7 +53,7 @@ El panel tiene dos piezas nuevas: este backend (`fuel-admin`) y la web (`fuel-ad
 Mientras decides, puedes usar el panel en tu PC contra la base de producción (solo lectura):
 
 ```powershell
-Copy-Item fuel-admin-java-application\.env.pro.example fuel-admin-java-application\.env.pro   # y rellénalo
+Copy-Item fuel-admin-java-application\.env.example fuel-admin-java-application\.env.pro   # y rellénalo con los valores de producción (.env.* no se sube a git)
 .\fuel-admin-local.ps1 -Entorno pro
 ```
 

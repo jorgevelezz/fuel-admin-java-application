@@ -27,4 +27,3 @@ target/
 
 .env*
 !.env.example
-!.env.*.example
