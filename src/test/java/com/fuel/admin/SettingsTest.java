@@ -152,4 +152,16 @@ class SettingsTest {
         verify(llm, never()).putUserLimit(eq("no-es-un-uuid"), any());
         org.assertj.core.api.Assertions.assertThat(UUID.fromString(USER)).isNotNull();
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void topesPropiosDeUnaPersonaConservanSuPausa() throws Exception {
+        when(llm.userLimit(USER)).thenReturn(Map.of("monthlyUsd", 1.5, "dailyCalls", 10, "blocked", true, "blockedReason", "Pausado desde el panel"));
+        when(llm.putUserLimit(eq(USER), any())).thenReturn(Map.of("monthlyUsd", 2, "dailyCalls", 20));
+        send("/users/" + USER + "/limits", "{\"monthlyUsd\":2,\"dailyCalls\":20}").andExpect(status().isOk());
+        ArgumentCaptor<Map<String, Object>> sent = ArgumentCaptor.forClass(Map.class);
+        verify(llm).putUserLimit(eq(USER), sent.capture());
+        org.assertj.core.api.Assertions.assertThat(sent.getValue()).containsEntry("blocked", true).containsEntry("dailyCalls", 20);
+        send("/users/" + USER + "/limits", "{\"monthlyUsd\":-1}").andExpect(status().isBadRequest());
+    }
 }

@@ -30,7 +30,7 @@ CREATE TABLE fuel_llm.llm_call (
     latency_ms integer, cost_usd numeric(12,6) NOT NULL DEFAULT 0, status text NOT NULL,
     created_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE fuel_llm.llm_user_limit (
-    user_id uuid PRIMARY KEY, monthly_usd numeric(10,4), daily_calls integer, blocked boolean NOT NULL DEFAULT false);
+    user_id uuid PRIMARY KEY, monthly_usd numeric(10,4), daily_calls integer, blocked boolean NOT NULL DEFAULT false, blocked_reason text);
 CREATE TABLE fuel_llm.llm_model (id text PRIMARY KEY, model_name text NOT NULL, input_usd_mtok numeric, output_usd_mtok numeric,
     cache_read_usd_mtok numeric, supports_images boolean NOT NULL DEFAULT true, enabled boolean NOT NULL DEFAULT true);
 CREATE TABLE fuel_llm.llm_action (key text PRIMARY KEY, daily_per_user integer, enabled boolean NOT NULL DEFAULT true,
@@ -55,3 +55,4 @@ CREATE TABLE fuel_api.food (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), sourc
 CREATE TABLE fuel_api.food_catalog_file (name text PRIMARY KEY, sha256 text NOT NULL, rows integer NOT NULL, loaded_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE fuel_api.user_food_use (user_id uuid NOT NULL, food_id uuid NOT NULL, times integer NOT NULL DEFAULT 1, PRIMARY KEY (user_id, food_id));
 CREATE TABLE fuel_api.meal_item (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), meal_id uuid NOT NULL, food_id uuid);
+CREATE TABLE fuel_api.refresh_token (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL, expires_at timestamptz NOT NULL, revoked_at timestamptz);

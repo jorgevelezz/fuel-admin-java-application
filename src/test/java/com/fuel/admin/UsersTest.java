@@ -134,4 +134,20 @@ class UsersTest {
                 .andExpect(jsonPath("$.users[2].status").value("sin uso"))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("gmail"))));
     }
+
+    @Test
+    void fichaDeUnaPersonaConRecuentosYTopes() throws Exception {
+        seed();
+        mvc.perform(get("/api/v1/users/" + A).with(jwt())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("j***@…"))
+                .andExpect(jsonPath("$.activity.chatMessages").value(2))
+                .andExpect(jsonPath("$.activity.workouts").value(1))
+                .andExpect(jsonPath("$.ai.callsMonth").value(1))
+                .andExpect(jsonPath("$.ai.blocked").value(false))
+                .andExpect(jsonPath("$.ai.dailyCap").value(60))
+                .andExpect(jsonPath("$.ai.ownCaps").value(false));
+        mvc.perform(get("/api/v1/users/" + B).with(jwt())).andExpect(jsonPath("$.ai.blocked").value(true));
+        mvc.perform(get("/api/v1/users/" + D).with(jwt())).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/users/no-es-un-uuid").with(jwt())).andExpect(status().isBadRequest());
+    }
 }

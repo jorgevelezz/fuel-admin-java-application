@@ -16,14 +16,24 @@ import com.fuel.admin.users.UsersDtos.UsersResponse;
 public class UsersController {
 
     private final UsersService users;
+    private final com.fuel.admin.config.ShortCache cache;
 
-    public UsersController(UsersService users) {
+    private final UserDetailService detail;
+
+    public UsersController(UsersService users, com.fuel.admin.config.ShortCache cache, UserDetailService detail) {
+        this.detail = detail;
+        this.cache = cache;
         this.users = users;
     }
 
     @GetMapping
     public UsersResponse users(@RequestParam(defaultValue = "7d") String range) {
-        return users.users(Range.parse(range));
+        return cache.get("users:" + range, () -> users.users(Range.parse(range)));
+    }
+
+    @GetMapping("/{id}")
+    public com.fuel.admin.users.UserDetailDtos.UserDetail detail(@org.springframework.web.bind.annotation.PathVariable java.util.UUID id) {
+        return detail.detail(id);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

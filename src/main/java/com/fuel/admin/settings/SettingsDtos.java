@@ -44,6 +44,10 @@ public final class SettingsDtos {
     public record ActionChange(@Min(0) Integer dailyPerUser, @NotNull Boolean enabled) {
     }
 
+    public record UserLimitsChange(@jakarta.validation.constraints.DecimalMin("0") java.math.BigDecimal monthlyUsd,
+                                   @jakarta.validation.constraints.Min(0) Integer dailyCalls) {
+    }
+
     public record BlockChange(@NotNull Boolean blocked) {
     }
 

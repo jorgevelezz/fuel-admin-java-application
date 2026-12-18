@@ -21,6 +21,7 @@ import com.fuel.admin.settings.SettingsDtos.ActionChange;
 import com.fuel.admin.settings.SettingsDtos.ActionRow;
 import com.fuel.admin.settings.SettingsDtos.Done;
 import com.fuel.admin.settings.SettingsDtos.Limits;
+import com.fuel.admin.settings.SettingsDtos.UserLimitsChange;
 import com.fuel.admin.settings.SettingsDtos.LimitsChange;
 import com.fuel.admin.settings.SettingsDtos.ModelRow;
 import com.fuel.admin.settings.SettingsDtos.PromptRow;
@@ -113,6 +114,21 @@ public class SettingsService {
         log.info("AJUSTES {}: acción {} {} → tope {} activa {}", who, key, before, in.dailyPerUser(), in.enabled());
         return new Done("action:" + key, before, Map.of("dailyPerUser", Objects.toString(after.get("dailyPerUser"), "sin tope"),
                 "enabled", after.get("enabled")));
+    }
+
+    /** Topes propios de una persona (null = los de por defecto); si estaba pausada, sigue pausada. */
+    public Done changeUserLimits(String who, String userId, UserLimitsChange in) {
+        Map<String, Object> current = llm.userLimit(userId);
+        Map<String, Object> body = new HashMap<>();
+        body.put("monthlyUsd", in.monthlyUsd());
+        body.put("dailyCalls", in.dailyCalls());
+        body.put("blocked", current.get("blocked"));
+        body.put("blockedReason", current.get("blockedReason"));
+        Map<String, Object> after = llm.putUserLimit(userId, body);
+        log.info("AJUSTES {}: topes propios del usuario {} {}/{} → {}/{}", who, userId, current.get("monthlyUsd"), current.get("dailyCalls"),
+                after.get("monthlyUsd"), after.get("dailyCalls"));
+        return new Done("userLimits:" + userId, Map.of("monthlyUsd", String.valueOf(current.get("monthlyUsd")), "dailyCalls", String.valueOf(current.get("dailyCalls"))),
+                Map.of("monthlyUsd", String.valueOf(after.get("monthlyUsd")), "dailyCalls", String.valueOf(after.get("dailyCalls"))));
     }
 
     /** Bloquear o devolver la IA a un usuario; sus topes propios se conservan. */

@@ -15,6 +15,7 @@ import com.fuel.admin.settings.SettingsDtos.BlockChange;
 import com.fuel.admin.settings.SettingsDtos.Done;
 import com.fuel.admin.settings.SettingsDtos.LimitsChange;
 import com.fuel.admin.settings.SettingsDtos.SettingsResponse;
+import com.fuel.admin.settings.SettingsDtos.UserLimitsChange;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
@@ -43,6 +44,12 @@ public class SettingsController {
     public Done action(Authentication auth, @PathVariable @Pattern(regexp = "[a-z0-9-]{1,60}") String key,
             @Valid @RequestBody ActionChange in) {
         return settings.changeAction(auth.getName(), key, in);
+    }
+
+    /** Tope propio de una persona; null en un campo = vuelve al tope por defecto. */
+    @PutMapping("/users/{userId}/limits")
+    public Done userLimits(Authentication auth, @PathVariable UUID userId, @Valid @RequestBody UserLimitsChange in) {
+        return settings.changeUserLimits(auth.getName(), userId.toString(), in);
     }
 
     @PutMapping("/users/{userId}/block")
