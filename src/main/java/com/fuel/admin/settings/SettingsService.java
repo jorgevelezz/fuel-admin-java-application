@@ -53,9 +53,12 @@ public class SettingsService {
                 (rs, i) -> new ActionRow(rs.getString("key"), rs.getString("model"), rs.getString("fb"), rs.getString("effort"),
                         rs.getInt("max_tokens"), (Integer) rs.getObject("daily_per_user"), rs.getBoolean("enabled"),
                         rs.getBoolean("system_job")));
-        Limits limits = jdbc.queryForObject(
+        List<Limits> limitRows = jdbc.query(
                 "SELECT global_monthly_usd, default_monthly_usd, default_daily_calls, updated_at FROM fuel_llm.llm_limits WHERE id = 1",
-                (rs, i) -> new Limits(rs.getBigDecimal(1), rs.getBigDecimal(2), rs.getInt(3), rs.getTimestamp(4).toInstant()));
+                (rs, i) -> new Limits(rs.getBigDecimal(1), rs.getBigDecimal(2), rs.getInt(3),
+                        rs.getTimestamp(4) == null ? null : rs.getTimestamp(4).toInstant()));
+        // Sin fila (migración a medias) se muestran los valores de fábrica de la V10 en vez de caerse.
+        Limits limits = limitRows.isEmpty() ? new Limits(new java.math.BigDecimal("25.00"), new java.math.BigDecimal("3.00"), 60, null) : limitRows.get(0);
         List<PromptRow> prompts = jdbc.query(
                 "SELECT a.key, (SELECT p.version FROM fuel_llm.llm_prompt p WHERE p.action_key = a.key AND p.active) AS v, "
                         + "(SELECT count(*) FROM fuel_llm.llm_prompt p WHERE p.action_key = a.key) AS n, "
