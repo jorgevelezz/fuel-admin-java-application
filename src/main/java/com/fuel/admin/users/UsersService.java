@@ -132,7 +132,8 @@ public class UsersService {
 
         BigDecimal spent = jdbc.queryForObject("SELECT coalesce(sum(cost_usd),0) FROM fuel_llm.llm_call WHERE created_at >= ? AND created_at < ?",
                 BigDecimal.class, month, tomorrow);
-        BigDecimal cap = jdbc.queryForObject("SELECT global_monthly_usd FROM fuel_llm.llm_limits WHERE id = 1", BigDecimal.class);
+        List<BigDecimal> caps = jdbc.queryForList("SELECT global_monthly_usd FROM fuel_llm.llm_limits WHERE id = 1", BigDecimal.class);
+        BigDecimal cap = caps.isEmpty() ? new BigDecimal("25.00") : caps.get(0);
         int withAi = count("SELECT count(DISTINCT user_id) FROM fuel_llm.llm_call WHERE user_id IS NOT NULL AND created_at >= ? AND created_at < ? AND cost_usd > 0",
                 month, tomorrow);
         int blocked = count("SELECT count(*) FROM fuel_llm.llm_user_limit WHERE blocked");
