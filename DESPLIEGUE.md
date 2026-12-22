@@ -1,6 +1,6 @@
 # Desplegar el panel de admin en producción
 
-Producción = backends en **Vercel** (contenedor) y web en **Render** (sitio estático), cada uno con su rama de Neon.
+Producción = backends en **Fly.io** (contenedor, siempre encendidos) y web en **Render** (sitio estático), cada uno con su rama de Neon.
 El panel tiene dos piezas nuevas: este backend (`fuel-admin`) y la web (`fuel-admin-web-angular-application`).
 
 ## Antes de empezar (una sola vez, en Neon, rama de PRODUCCIÓN)
@@ -25,12 +25,12 @@ El panel tiene dos piezas nuevas: este backend (`fuel-admin`) y la web (`fuel-ad
 1. **fuel-llm-manager a producción primero (trae la migración V10).** El panel lee `fuel_llm.llm_limits`; sin ella
    Costes, Usuarios y Ajustes darían error. Mergea `sta` → `main` del llm-manager (lo haces tú) y espera a que arranque:
    Flyway aplica la **V10** por el host **directo** (sin `-pooler`, `LLM_DB_FLYWAY_URL`). Ojo: el merge lleva todo lo
-   que haya en `sta` de ese repo, no solo la V10. Comprueba en Runtime Logs de Vercel que arrancó y que
-   `/api/warmup` responde (Vercel marca «Ready» antes de que arranque la JVM).
+   que haya en `sta` de ese repo, no solo la V10. Comprueba en los logs de Fly.io (`fly logs`) que arrancó y que
+   `/api/health` responde.
    - La V10 crea la fila con 25 $ global, 3 $ por usuario y 60 llamadas al día. Si en producción usabas otros valores
      por variable de entorno (`LLM_*`), cámbialos después desde Ajustes (o con `PUT /api/v1/admin/limits`).
-2. **Backend del panel en Vercel.** Proyecto nuevo desde el repo `fuel-admin-java-application`, rama `main`, runtime de
-   contenedor (usa el `Dockerfile`; el puerto lo da `PORT`). Variables (los valores no se guardan en git; ponlos a mano en Vercel):
+2. **Backend del panel en Fly.io.** Proyecto nuevo desde el repo `fuel-admin-java-application`, rama `main`, runtime de
+   contenedor (usa el `Dockerfile`; el puerto lo da `PORT`). Variables (los valores no se guardan en git; ponlos con `fly secrets set`):
    `DB_URL`, `DB_USER` (`fuel_admin_ro`), `DB_PASSWORD`, `DB_POOL_SIZE`, `FUEL_ADMIN_JWT_SECRET`, `FUEL_ADMIN_EMAILS`,
    `FUEL_ADMIN_CORS_ORIGINS`, `FUEL_API_HEALTH_URL`, `FUEL_LLM_HEALTH_URL`, `FUEL_LLM_URL`, `FUEL_LLM_ADMIN_KEY`, y para **Invitaciones**: `FUEL_API_URL` (URL de fuel-api), `FUEL_API_ADMIN_KEY` (= `FUEL_SERVICE_ADMIN_KEY` de fuel-api, 32+ caracteres) y `FUEL_WEB_URL` (la web de Fuel, para armar el enlace de alta).
    - `DB_URL`: host **directo** de Neon (es lo que se ha probado). Si se agotaran las conexiones, prueba el host `-pooler`:
@@ -38,11 +38,11 @@ El panel tiene dos piezas nuevas: este backend (`fuel-admin`) y la web (`fuel-ad
    - `FUEL_ADMIN_JWT_SECRET`: nuevo, aleatorio, mínimo 32 caracteres.
    - `FUEL_LLM_ADMIN_KEY` = el `LLM_ADMIN_KEY` de fuel-llm en producción. **Con esta clave puesta, los cambios de
      Ajustes se aplican de verdad en producción.** Sin ella (o sin `FUEL_LLM_URL`) el panel solo lee, y Ajustes lo avisa.
-   - Anota la URL que te dé Vercel.
+   - Anota la URL que te dé Fly.io.
 3. **Web del panel en Render.** En `src/environments/environment.ts` (producción) pon `apiUrl` con la URL del paso 2
    y súbelo a `main`. En Render: New → Blueprint con `render.yaml` del repo web (crea `fuel-admin-web` desde `main`;
    el sitio de `sta` puedes no crearlo). Anota la URL de Render.
-4. **CORS.** Vuelve al backend en Vercel y pon `FUEL_ADMIN_CORS_ORIGINS` = la URL exacta de la web, **sin barra final**;
+4. **CORS.** Vuelve al backend en Fly.io y pon `FUEL_ADMIN_CORS_ORIGINS` = la URL exacta de la web, **sin barra final**;
    redespliega.
 5. **Comprobar.** `https://<backend-del-panel>/api/health` → `UP`. Abre la web, entra con tu correo y revisa las siete
    pestañas. Si alguna da 500, mira Runtime Logs del backend del panel (lo más probable: falta un permiso `SELECT`,
