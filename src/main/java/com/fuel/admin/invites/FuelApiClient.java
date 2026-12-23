@@ -4,7 +4,10 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
@@ -65,6 +68,40 @@ public class FuelApiClient {
 
     public Map<String, Object> revoke(String code) {
         return call(() -> http.delete().uri("/invites/{code}", code).retrieve().body(MAP));
+    }
+
+    /**
+     * Pasa una petición tal cual a fuel-api (con la clave del panel) y devuelve su respuesta con su estado y su JSON
+     * ({@code {status, code, message}} en los errores), para que la pantalla pueda mostrar el motivo exacto.
+     * Solo se rechaza (502) lo que fuel-api no acepte por la clave; la clave no llega nunca al navegador.
+     */
+    public ResponseEntity<String> forward(HttpMethod method, String path, java.util.Map<String, String> query, Object body) {
+        if (!configured) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "El panel aún no está conectado a fuel-api: en cuanto lo esté, podrás importar y traducir desde aquí");
+        }
+        try {
+            var spec = http.method(method).uri(b -> {
+                b.path(path);
+                if (query != null) query.forEach((k, v) -> {
+                    if (v != null && !v.isBlank()) b.queryParam(k, "{" + k + "}");
+                });
+                return b.build(query == null ? java.util.Map.of() : query);
+            });
+            if (body != null) spec = spec.contentType(MediaType.APPLICATION_JSON).body(body);
+            return spec.exchange((req, res) -> {
+                int code = res.getStatusCode().value();
+                String text = new String(res.getBody().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                if (code == 401 || code == 403) {
+                    throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "fuel-api no ha aceptado la clave del panel");
+                }
+                return ResponseEntity.status(code).contentType(MediaType.APPLICATION_JSON).body(text);
+            });
+        } catch (ResponseStatusException e) {
+            throw e;
+        } catch (RestClientException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "No se ha podido hablar con fuel-api");
+        }
     }
 
     private <T> T call(java.util.function.Supplier<T> request) {
