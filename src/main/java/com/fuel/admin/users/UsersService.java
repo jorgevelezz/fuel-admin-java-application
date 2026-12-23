@@ -87,7 +87,11 @@ public class UsersService {
         int invTotal = count("SELECT count(*) FROM fuel_api.invite_code");
         int invFree = count("SELECT count(*) FROM fuel_api.invite_code WHERE used_count < max_uses AND (expires_at IS NULL OR expires_at > ?)",
                 Timestamp.from(Instant.now(clock)));
-        Kpis kpis = new Kpis(accounts, live, deleted, admins, active7, active30, signups30, invFree, invTotal, regulars);
+        Kpis kpis = new Kpis(accounts, live, deleted, admins, active7, active30, signups30, invFree, invTotal, regulars,
+                count("SELECT count(DISTINCT w.user_id) FROM fuel_api.workout w JOIN fuel_api.app_user u ON u.id = w.user_id WHERE " + LIVE
+                        + " AND w.deleted_at IS NULL AND w.date >= ?", day7),
+                count("SELECT count(*) FROM fuel_api.workout w JOIN fuel_api.app_user u ON u.id = w.user_id WHERE " + LIVE
+                        + " AND w.deleted_at IS NULL AND w.date >= ?", day7));
 
         // serie diaria: 7 días (hoy y 7 días) o 30
         int days = range == Range.DAYS_30 ? 30 : 7;
@@ -152,6 +156,7 @@ public class UsersService {
                         + "(SELECT count(*) FROM fuel_api.meal m WHERE m.user_id = u.id AND m.deleted_at IS NULL AND m.date >= ?) AS meals7, "
                         + "(SELECT count(*) FROM fuel_llm.llm_call c WHERE c.user_id = u.id AND c.created_at >= ? AND c.created_at < ?) AS calls, "
                         + "(SELECT coalesce(sum(c.cost_usd),0) FROM fuel_llm.llm_call c WHERE c.user_id = u.id AND c.created_at >= ? AND c.created_at < ?) AS cost, "
+                        + "(SELECT count(*) FROM fuel_api.workout wk WHERE wk.user_id = u.id AND wk.deleted_at IS NULL AND wk.date >= ?) AS workouts7, "
                         + "coalesce((SELECT l.blocked FROM fuel_llm.llm_user_limit l WHERE l.user_id = u.id), false) AS blocked "
                         + "FROM fuel_api.app_user u WHERE u.deleted_at IS NULL AND u.status <> 'deleted' "
                         + "ORDER BY u.last_login_at DESC NULLS LAST, u.created_at DESC LIMIT " + MAX_ROWS,
@@ -162,8 +167,8 @@ public class UsersService {
                     boolean recent = login != null && !login.before(d7);
                     String status = blk ? "bloqueado" : (meals7 == 0 && calls == 0 && !recent) ? "sin uso" : "ok";
                     return new UserRow(rs.getString("id"), rs.getString("display_name"), mask(rs.getString("email")), rs.getString("role"), rs.getString("goal"),
-                            login == null ? null : login.toInstant(), meals7, calls, rs.getBigDecimal("cost"), status);
-                }, day7, month, tomorrow, month, tomorrow);
+                            login == null ? null : login.toInstant(), meals7, calls, rs.getBigDecimal("cost"), status, rs.getLong("workouts7"));
+                }, day7, month, tomorrow, month, tomorrow, day7);
 
         return new UsersResponse(Instant.now(clock), range.code(), kpis, new Series(labels, act, sign), goals, funnel, features,
                 sources, ai, health, rows);

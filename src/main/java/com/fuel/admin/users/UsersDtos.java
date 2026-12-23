@@ -11,7 +11,7 @@ public final class UsersDtos {
     }
 
     public record Kpis(int accounts, int active, int deleted, int admins, int active7d, int active30d, int signups30d,
-                       int invitesFree, int invitesTotal, int regulars) {
+                       int invitesFree, int invitesTotal, int regulars, int trainers7d, int workouts7d) {
     }
 
     public record Series(List<String> labels, List<Integer> active, List<Integer> signups) {
@@ -36,7 +36,7 @@ public final class UsersDtos {
     }
 
     public record UserRow(String userId, String name, String email, String role, String goal, Instant lastLogin, long meals7d,
-                          long aiCallsMonth, BigDecimal costMonthUsd, String status) {
+                          long aiCallsMonth, BigDecimal costMonthUsd, String status, long workouts7d) {
     }
 
     public record UsersResponse(Instant generatedAt, String range, Kpis kpis, Series series, Goals goals, Funnel funnel,

@@ -14,7 +14,9 @@ CREATE TABLE fuel_api.meal (
     id uuid PRIMARY KEY, user_id uuid NOT NULL, date date NOT NULL, source text NOT NULL DEFAULT 'manual', analysis_id uuid,
     deleted_at timestamptz, created_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE fuel_api.workout (
-    id uuid PRIMARY KEY, user_id uuid NOT NULL, date date NOT NULL, deleted_at timestamptz);
+    id uuid PRIMARY KEY, user_id uuid NOT NULL, date date NOT NULL, deleted_at timestamptz,
+    type text, intensity text, duration_min integer, kcal integer, kcal_source text, source text,
+    note text, exercises jsonb, lifts jsonb, created_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE fuel_api.weight_entry (
     user_id uuid NOT NULL, date date NOT NULL, PRIMARY KEY (user_id, date));
 CREATE TABLE fuel_api.ai_request (

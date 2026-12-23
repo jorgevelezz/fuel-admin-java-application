@@ -87,7 +87,9 @@ class UsersTest {
                 .andExpect(jsonPath("$.kpis.signups30d").value(3))
                 .andExpect(jsonPath("$.kpis.regulars").value(1))        // solo A registra 5 días distintos
                 .andExpect(jsonPath("$.kpis.invitesTotal").value(3))
-                .andExpect(jsonPath("$.kpis.invitesFree").value(1));    // X1 con hueco; X2 usado; X3 caducado
+                .andExpect(jsonPath("$.kpis.invitesFree").value(1))
+                .andExpect(jsonPath("$.kpis.trainers7d").value(1))      // solo A entrenó (16-12)
+                .andExpect(jsonPath("$.kpis.workouts7d").value(1));    // X1 con hueco; X2 usado; X3 caducado
     }
 
     @Test
@@ -131,6 +133,8 @@ class UsersTest {
                 .andExpect(jsonPath("$.users[0].name").value("Jorge"))
                 .andExpect(jsonPath("$.users[0].goal").value("def"))
                 .andExpect(jsonPath("$.users[0].meals7d").value(5))
+                .andExpect(jsonPath("$.users[0].workouts7d").value(1))
+                .andExpect(jsonPath("$.users[1].workouts7d").value(0))
                 .andExpect(jsonPath("$.users[0].status").value("ok"))
                 .andExpect(jsonPath("$.users[1].status").value("bloqueado"))
                 .andExpect(jsonPath("$.users[2].status").value("sin uso"))
